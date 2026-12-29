@@ -81,9 +81,55 @@ function servePdfs(): Plugin {
   };
 }
 
+/**
+ * Pages people share by link get a real HTML file with their own title and preview picture.
+ * Without it GitHub Pages answers 404 first, and chat apps show no preview.
+ */
+const sharedPages = [
+  {
+    path: 'kol/series/saigon-drive',
+    lang: 'vi',
+    title: '12 prompt biến game đồ chơi thành Sài Gòn thật | An À Ha',
+    description: 'Lái thử game taxi Sài Gòn ngay trên trình duyệt và lấy 12 prompt mình đã dùng.',
+    image: 'https://annguyen.work/kol/series/saigon-drive/cover.jpg',
+  },
+];
+
+function writeSharedPages(): Plugin {
+  let outDir: string;
+  return {
+    name: 'write-shared-pages',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
+      for (const page of sharedPages) {
+        const tags = [
+          ['og:type', 'article'],
+          ['og:url', `https://annguyen.work/${page.path}/`],
+          ['og:title', page.title],
+          ['og:description', page.description],
+          ['og:image', page.image],
+          ['og:image:width', '1200'],
+          ['og:image:height', '630'],
+        ].map(([property, content]) => `<meta property="${property}" content="${content}" />`);
+        const pageHtml = html
+          .replace('<html lang="en">', `<html lang="${page.lang}">`)
+          .replace(/<title>.*?<\/title>/s, `<title>${page.title}</title>`)
+          .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${page.description}" />`)
+          .replace('</head>', `  ${[...tags, '<meta name="twitter:card" content="summary_large_image" />'].join('\n    ')}\n  </head>`);
+        fs.mkdirSync(path.join(outDir, page.path), { recursive: true });
+        fs.writeFileSync(path.join(outDir, page.path, 'index.html'), pageHtml);
+      }
+    },
+  };
+}
+
 export default defineConfig({
   base: '/',
-  plugins: [servePdfs(), react(), tailwindcss()],
+  plugins: [servePdfs(), react(), tailwindcss(), writeSharedPages()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, '.'),

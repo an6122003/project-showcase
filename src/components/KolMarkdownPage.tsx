@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Loader } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Loader, Play } from 'lucide-react';
 
 function resolveAsset(path: string) {
   return `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;
@@ -47,6 +47,45 @@ function parseInline(text: string) {
   return parts;
 }
 
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // Browsers inside Instagram and TikTok can block the clipboard API.
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  }
+}
+
+// ```prompt blocks: wrapped text with a copy button
+function PromptBlock({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    await copyText(text);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <div className="my-4 overflow-hidden rounded-2xl border border-blue-200 bg-white/85 shadow-sm">
+      <p className="whitespace-pre-wrap px-4 pt-4 text-[15px] font-medium leading-relaxed text-slate-800">{text}</p>
+      <div className="flex justify-end p-2">
+        <button type="button" onClick={copy} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-100 px-4 text-sm font-bold text-blue-800 transition hover:bg-blue-200">
+          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          <span aria-live="polite">{copied ? 'Đã chép' : 'Chép prompt'}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function renderMarkdown(markdown: string) {
   const lines = markdown.split(/\r?\n/);
   const nodes: React.ReactNode[] = [];
@@ -73,7 +112,12 @@ function renderMarkdown(markdown: string) {
     if (trimmed.startsWith('```')) {
       flushList();
 
-      if (isInCodeBlock) {
+      if (isInCodeBlock && codeLanguage === 'prompt') {
+        nodes.push(<PromptBlock key={`prompt-${index}`} text={codeLines.join('\n')} />);
+        codeLines = [];
+        codeLanguage = '';
+        isInCodeBlock = false;
+      } else if (isInCodeBlock) {
         nodes.push(
           <div key={`code-${index}`} className="my-5 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-sm">
             {codeLanguage && (
@@ -114,12 +158,20 @@ function renderMarkdown(markdown: string) {
     flushList();
 
     const imageMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    const buttonMatch = trimmed.match(/^\[\[([^\]]+)\]\]\(([^)]+)\)$/); // [[Label]](/link) on its own line is a big button
     if (imageMatch) {
       nodes.push(
         <figure key={index} className="my-6 overflow-hidden rounded-2xl border border-white/70 bg-white/70 p-2 shadow-sm">
           <img src={resolveMarkdownUrl(imageMatch[2])} alt={imageMatch[1]} className="w-full rounded-xl object-cover" />
           {imageMatch[1] && <figcaption className="px-2 pb-1 pt-2 text-center text-xs font-medium text-slate-500">{imageMatch[1]}</figcaption>}
         </figure>,
+      );
+    } else if (buttonMatch) {
+      nodes.push(
+        <a key={index} href={resolveMarkdownUrl(buttonMatch[2])} className="my-6 flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-blue-700 px-6 text-base font-bold text-white shadow-lg shadow-blue-900/20 transition hover:bg-blue-800">
+          <Play className="h-5 w-5 fill-current" />
+          {buttonMatch[1]}
+        </a>,
       );
     } else if (trimmed.startsWith('# ')) {
       nodes.push(<h1 key={index} className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{parseInline(trimmed.slice(2))}</h1>);

@@ -135,6 +135,18 @@ const resourceLinks: Array<{
 
 const seriesDocuments = [
   {
+    title: 'Làm game bằng AI',
+    episodes: [
+      {
+        title: 'Saigon Drive: 12 prompt và game lái thử',
+        description: '12 prompt biến game đồ chơi thành Sài Gòn thật. Lái thử ngay trên trình duyệt.',
+        href: '/kol/series/saigon-drive/',
+        cover: '/kol/series/saigon-drive/cover.jpg',
+        external: false,
+      },
+    ],
+  },
+  {
     title: 'Series App/Repo Hữu Ích',
     episodes: [
       {

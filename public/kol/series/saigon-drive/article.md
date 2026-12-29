@@ -16,7 +16,23 @@ Mình dùng Claude Opus 5.6 để code game taxi Sài Gòn này: 5 mẫu VinFast
 - Bấm **Next car** và **Next place** để đổi xe, đổi cảnh.
 - Muốn bật tắt từng kỹ thuật: trên điện thoại bấm **12 techniques**, trên máy tính thì nút nằm sẵn dưới màn hình.
 
-## Cách dùng 12 prompt
+## Prompt đầy đủ: dán một lần
+
+Một prompt dài, gộp cả 12 kỹ thuật với cảnh, xe, giao thông và cách lái. Claude Code tự làm từ đầu đến cuối.
+
+- Tạo một thư mục trống, mở Claude Code trong đó, chọn Claude Opus 5.6.
+- Dán prompt rồi để nó tự chạy.
+- Muốn xe và địa danh giống bản của mình: tải mẫu 3D dạng .glb ở [trang credits](/saigon-drive/credits.html), bỏ vào thư mục `models` trước khi dán.
+
+```gate saigon-drive
+Bạn là kỹ sư đồ hoạ kiêm người làm game. Hãy làm trọn một game lái taxi điện ở Sài Gòn, chạy trên trình duyệt, hình nhìn thật như game AAA.
+
+Tự làm từ đầu đến cuối, đừng dừng lại hỏi mình. Chỗ nào thiếu thông tin thì tự chọn cách hợp lý và ghi lại trong README.md.
+```
+
+> Bản đầu chưa giống hẳn game của mình đâu. Bạn chụp chỗ chưa ưng, gửi lại cho Claude sửa tiếp nha.
+
+## Muốn làm từng bước: 12 prompt
 
 - Mở Claude Code, chọn Claude Opus 5.6.
 - Gửi prompt bắt đầu, rồi chạy thử game.

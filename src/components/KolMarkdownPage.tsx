@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Copy, Loader, Play } from 'lucide-react';
+import { EmailGate } from './EmailGate';
 
 function resolveAsset(path: string) {
   return `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`;
@@ -64,7 +65,7 @@ async function copyText(text: string) {
 }
 
 // ```prompt blocks: wrapped text with a copy button
-function PromptBlock({ text }: { text: string }) {
+function PromptBlock({ text, isLong = false }: { text: string; isLong?: boolean }) {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -75,8 +76,8 @@ function PromptBlock({ text }: { text: string }) {
 
   return (
     <div className="my-4 overflow-hidden rounded-2xl border border-blue-200 bg-white/85 shadow-sm">
-      <p className="whitespace-pre-wrap px-4 pt-4 text-[15px] font-medium leading-relaxed text-slate-800">{text}</p>
-      <div className="flex justify-end p-2">
+      <p tabIndex={isLong ? 0 : undefined} className={`whitespace-pre-wrap break-words px-4 pt-4 text-[15px] font-medium leading-relaxed text-slate-800 ${isLong ? 'max-h-96 overflow-y-auto' : ''}`}>{text}</p>
+      <div className={`flex justify-end p-2 ${isLong ? 'border-t border-blue-100' : ''}`}>
         <button type="button" onClick={copy} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-100 px-4 text-sm font-bold text-blue-800 transition hover:bg-blue-200">
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
           <span aria-live="polite">{copied ? 'Đã chép' : 'Chép prompt'}</span>
@@ -114,6 +115,16 @@ function renderMarkdown(markdown: string) {
 
       if (isInCodeBlock && codeLanguage === 'prompt') {
         nodes.push(<PromptBlock key={`prompt-${index}`} text={codeLines.join('\n')} />);
+        codeLines = [];
+        codeLanguage = '';
+        isInCodeBlock = false;
+      } else if (isInCodeBlock && codeLanguage.startsWith('gate ')) {
+        // ```gate post-name: the lines inside are the public preview, the rest opens with an email
+        nodes.push(
+          <EmailGate key={`gate-${index}`} post={codeLanguage.slice(5).trim()} preview={codeLines.join('\n')}>
+            {text => <PromptBlock text={text} isLong />}
+          </EmailGate>,
+        );
         codeLines = [];
         codeLanguage = '';
         isInCodeBlock = false;

@@ -55,6 +55,17 @@ jobs:
           mkdir -p dist/proposal
           cp -R _proposal-source/out/. dist/proposal/
 
+      - name: Checkout Saigon Drive game
+        uses: actions/checkout@v4
+        with:
+          repository: an6122003/saigon-drive
+          path: _saigon-drive-source
+
+      - name: Add the game at /saigon-drive
+        run: |
+          mkdir -p dist/saigon-drive
+          cp -R _saigon-drive-source/game/. dist/saigon-drive/
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 

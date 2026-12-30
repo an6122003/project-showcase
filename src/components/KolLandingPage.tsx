@@ -138,6 +138,13 @@ const seriesDocuments = [
     title: 'Làm game bằng AI',
     episodes: [
       {
+        title: 'Sài Gòn Street GP: 10 prompt và game đua thử',
+        description: '10 prompt làm game đua xe đêm Sài Gòn. Đua thử ngay trên trình duyệt.',
+        href: '/kol/series/saigon-race/',
+        cover: '/kol/series/saigon-race/cover.jpg',
+        external: false,
+      },
+      {
         title: 'Saigon Drive: 12 prompt và game lái thử',
         description: '12 prompt biến game đồ chơi thành Sài Gòn thật. Lái thử ngay trên trình duyệt.',
         href: '/kol/series/saigon-drive/',

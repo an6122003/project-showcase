@@ -66,6 +66,26 @@ jobs:
           mkdir -p dist/saigon-drive
           cp -R _saigon-drive-source/game/. dist/saigon-drive/
 
+      - name: Checkout Saigon race game
+        uses: actions/checkout@v4
+        with:
+          repository: an6122003/saigon-race
+          path: _saigon-race-source
+
+      - name: Install Saigon race dependencies
+        working-directory: _saigon-race-source
+        run: npm ci
+
+      - name: Build Saigon race
+        working-directory: _saigon-race-source
+        run: npm run build
+
+      # Its sounds are not in the source repo (licence); they come from public/saigon-race/snd here
+      - name: Add the race at /saigon-race
+        run: |
+          mkdir -p dist/saigon-race
+          cp -R _saigon-race-source/dist/. dist/saigon-race/
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 

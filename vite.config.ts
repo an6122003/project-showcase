@@ -87,6 +87,13 @@ function servePdfs(): Plugin {
  */
 const sharedPages = [
   {
+    path: 'kol/series/saigon-race',
+    lang: 'vi',
+    title: '10 prompt làm game đua xe đêm Sài Gòn | An À Ha',
+    description: 'Đua thử ngay trên trình duyệt và lấy đúng 10 prompt mình đã dùng.',
+    image: 'https://annguyen.work/kol/series/saigon-race/cover.jpg',
+  },
+  {
     path: 'kol/series/saigon-drive',
     lang: 'vi',
     title: '12 prompt biến game đồ chơi thành Sài Gòn thật | An À Ha',

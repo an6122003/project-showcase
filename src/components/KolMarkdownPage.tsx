@@ -113,8 +113,8 @@ function renderMarkdown(markdown: string) {
     if (trimmed.startsWith('```')) {
       flushList();
 
-      if (isInCodeBlock && codeLanguage === 'prompt') {
-        nodes.push(<PromptBlock key={`prompt-${index}`} text={codeLines.join('\n')} />);
+      if (isInCodeBlock && (codeLanguage === 'prompt' || codeLanguage === 'prompt long')) {
+        nodes.push(<PromptBlock key={`prompt-${index}`} text={codeLines.join('\n')} isLong={codeLanguage === 'prompt long'} />);
         codeLines = [];
         codeLanguage = '';
         isInCodeBlock = false;
@@ -123,6 +123,17 @@ function renderMarkdown(markdown: string) {
         nodes.push(
           <EmailGate key={`gate-${index}`} post={codeLanguage.slice(5).trim()} preview={codeLines.join('\n')}>
             {text => <PromptBlock text={text} isLong />}
+          </EmailGate>,
+        );
+        codeLines = [];
+        codeLanguage = '';
+        isInCodeBlock = false;
+      } else if (isInCodeBlock && codeLanguage.startsWith('gate-page ')) {
+        // ```gate-page post-name what it opens: like gate, but the gift is a piece of the post (markdown), not one prompt
+        const [post, ...what] = codeLanguage.slice(10).trim().split(/\s+/);
+        nodes.push(
+          <EmailGate key={`gate-${index}`} post={post} preview={codeLines.join('\n')} what={what.join(' ') || undefined}>
+            {text => <div>{renderMarkdown(text)}</div>}
           </EmailGate>,
         );
         codeLines = [];

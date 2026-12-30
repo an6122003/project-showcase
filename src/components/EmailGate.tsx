@@ -35,7 +35,7 @@ async function join(email: string, post: string, website = '') {
   }
 }
 
-export function EmailGate({ post, preview, children }: { post: string; preview: string; children: (text: string) => React.ReactNode }) {
+export function EmailGate({ post, preview, what = 'prompt', children }: { post: string; preview: string; what?: string; children: (text: string) => React.ReactNode }) {
   const key = `gift:${post}`;
   const [saved, setSaved] = useState<Saved | null>(() => readSaved(key));
   const [email, setEmail] = useState('');
@@ -90,7 +90,7 @@ export function EmailGate({ post, preview, children }: { post: string; preview: 
       <form onSubmit={submit} noValidate className="px-4 pb-4 pt-2">
         <label htmlFor={`email-${post}`} className="flex items-center gap-2 text-base font-bold text-slate-900">
           <Lock className="h-4 w-4 text-blue-700" />
-          Điền email để mở prompt
+          Điền email để mở {what}
         </label>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <input
@@ -110,7 +110,7 @@ export function EmailGate({ post, preview, children }: { post: string; preview: 
           />
           <button type="submit" disabled={isSending} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 text-base font-bold text-white transition hover:bg-blue-800 disabled:opacity-70">
             {isSending && <Loader className="h-4 w-4 animate-spin" />}
-            Mở prompt
+            Mở {what}
           </button>
         </div>
         <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={event => setWebsite(event.target.value)} className="hidden" />

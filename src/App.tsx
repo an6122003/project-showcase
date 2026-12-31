@@ -36,6 +36,7 @@ export default function App() {
   const isFotocajaEpisodeView = normalizedPath === '/kol/series/fotocaja';
   const isSaigonDriveView = normalizedPath === '/kol/series/saigon-drive';
   const isSaigonRaceView = normalizedPath === '/kol/series/saigon-race';
+  const isNhuThatView = normalizedPath === '/kol/series/nhu-that';
 
   useEffect(() => {
     const handleScroll = () => {
@@ -90,6 +91,10 @@ export default function App() {
 
   if (isSaigonDriveView) {
     return <KolMarkdownPage markdownPath="/kol/series/saigon-drive/article.md" />;
+  }
+
+  if (isNhuThatView) {
+    return <KolMarkdownPage markdownPath="/kol/series/nhu-that/article.md" />;
   }
 
   if (isSaigonRaceView) {

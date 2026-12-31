@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Copy, Loader, Play } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Download, FileText, Loader, MoveHorizontal, Play } from 'lucide-react';
 import { EmailGate } from './EmailGate';
 
 function resolveAsset(path: string) {
@@ -87,6 +87,72 @@ function PromptBlock({ text, isLong = false }: { text: string; isLong?: boolean 
   );
 }
 
+// ```file name.md blocks: the lines inside are a whole file, to download or copy
+function FileBlock({ name, text }: { name: string; text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
+  const copy = async () => {
+    await copyText(text);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <div className="my-4 overflow-hidden rounded-2xl border border-blue-200 bg-white/85 shadow-sm">
+      <div className="flex items-center gap-3 px-4 pt-4">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-800"><FileText className="h-6 w-6" /></span>
+        <div className="min-w-0">
+          <p className="truncate text-lg font-bold text-slate-900">{name}</p>
+          <p className="text-sm font-medium text-slate-600">{Math.max(1, Math.round(new Blob([text]).size / 1024))} KB, mở bằng app ghi chú nào cũng được</p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2 p-4 sm:flex-row">
+        <button type="button" onClick={download} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 text-base font-bold text-white transition hover:bg-blue-800">
+          <Download className="h-5 w-5" />
+          Tải file
+        </button>
+        <button type="button" onClick={copy} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-100 px-6 text-base font-bold text-blue-800 transition hover:bg-blue-200">
+          {copied ? <Check className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
+          <span aria-live="polite">{copied ? 'Đã chép' : 'Chép cả file'}</span>
+        </button>
+      </div>
+      <p tabIndex={0} className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words border-t border-blue-100 px-4 py-4 text-[13px] font-medium leading-relaxed text-slate-700">{text}</p>
+    </div>
+  );
+}
+
+// ```compare blocks: line 1 the picture before, line 2 the picture after, line 3 the caption. Drag to compare.
+function CompareBlock({ before, after, caption }: { before: string; after: string; caption: string }) {
+  const [cut, setCut] = useState(50);
+
+  return (
+    <figure className="my-6 overflow-hidden rounded-2xl border border-white/70 bg-white/70 p-2 shadow-sm">
+      <div className="relative select-none overflow-hidden rounded-xl focus-within:ring-4 focus-within:ring-blue-300">
+        <img src={resolveMarkdownUrl(after)} alt={`Sau: ${caption}`} loading="lazy" draggable={false} className="block w-full" />
+        <img src={resolveMarkdownUrl(before)} alt={`Trước: ${caption}`} loading="lazy" draggable={false} className="absolute inset-0 h-full w-full object-cover" style={{ clipPath: `inset(0 ${100 - cut}% 0 0)` }} />
+        <span className={`absolute left-3 top-3 rounded-lg bg-slate-950/80 px-3 py-1 text-sm font-bold text-white transition-opacity ${cut < 18 ? 'opacity-0' : ''}`}>Trước</span>
+        <span className={`absolute right-3 top-3 rounded-lg bg-blue-700 px-3 py-1 text-sm font-bold text-white transition-opacity ${cut > 82 ? 'opacity-0' : ''}`}>Sau</span>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-1 -translate-x-1/2 bg-white shadow-lg" style={{ left: `${cut}%` }}>
+          <span className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg"><MoveHorizontal className="h-6 w-6" /></span>
+        </div>
+        <input type="range" min={0} max={100} value={cut} onChange={event => setCut(Number(event.target.value))} aria-label={`Kéo để so trước và sau: ${caption}`} className="absolute inset-0 h-full w-full cursor-ew-resize touch-pan-y opacity-0" />
+      </div>
+      {caption && <figcaption className="px-2 pb-1 pt-2 text-center text-sm font-medium text-slate-600">{caption}</figcaption>}
+    </figure>
+  );
+}
+
 function renderMarkdown(markdown: string) {
   const lines = markdown.split(/\r?\n/);
   const nodes: React.ReactNode[] = [];
@@ -115,6 +181,17 @@ function renderMarkdown(markdown: string) {
 
       if (isInCodeBlock && (codeLanguage === 'prompt' || codeLanguage === 'prompt long')) {
         nodes.push(<PromptBlock key={`prompt-${index}`} text={codeLines.join('\n')} isLong={codeLanguage === 'prompt long'} />);
+        codeLines = [];
+        codeLanguage = '';
+        isInCodeBlock = false;
+      } else if (isInCodeBlock && codeLanguage === 'compare') {
+        const [before = '', after = '', caption = ''] = codeLines.map(item => item.trim()).filter(Boolean);
+        nodes.push(<CompareBlock key={`compare-${index}`} before={before} after={after} caption={caption} />);
+        codeLines = [];
+        codeLanguage = '';
+        isInCodeBlock = false;
+      } else if (isInCodeBlock && codeLanguage.startsWith('file ')) {
+        nodes.push(<FileBlock key={`file-${index}`} name={codeLanguage.slice(5).trim()} text={codeLines.join('\n')} />);
         codeLines = [];
         codeLanguage = '';
         isInCodeBlock = false;

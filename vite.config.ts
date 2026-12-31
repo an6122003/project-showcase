@@ -87,6 +87,13 @@ function servePdfs(): Plugin {
  */
 const sharedPages = [
   {
+    path: 'kol/series/nhu-that',
+    lang: 'vi',
+    title: 'Nhìn như thật: 100 prompt nâng hình game trong một file | An À Ha',
+    description: 'Thả file vào Claude, gõ ba chữ, game của bạn tự nâng hình. Có hướng dẫn và game mẫu để thử.',
+    image: 'https://annguyen.work/kol/series/nhu-that/cover.jpg',
+  },
+  {
     path: 'kol/series/saigon-race',
     lang: 'vi',
     title: '10 prompt làm game đua xe đêm Sài Gòn | An À Ha',

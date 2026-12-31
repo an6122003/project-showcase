@@ -261,7 +261,7 @@ function renderMarkdown(markdown: string) {
     if (imageMatch) {
       nodes.push(
         <figure key={index} className="my-6 overflow-hidden rounded-2xl border border-white/70 bg-white/70 p-2 shadow-sm">
-          <img src={resolveMarkdownUrl(imageMatch[2])} alt={imageMatch[1]} className="w-full rounded-xl object-cover" />
+          <img src={resolveMarkdownUrl(imageMatch[2])} alt={imageMatch[1]} loading="lazy" className="w-full rounded-xl object-cover" />
           {imageMatch[1] && <figcaption className="px-2 pb-1 pt-2 text-center text-xs font-medium text-slate-500">{imageMatch[1]}</figcaption>}
         </figure>,
       );

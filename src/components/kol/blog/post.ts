@@ -162,16 +162,26 @@ export function giftParts(blocks: Block[]) {
   return parts.length === before.items.length ? parts.map(match => ({ name: match[1], text: match[2] })) : [];
 }
 
+/** Phones drop a request now and then, so it tries twice more before giving up. */
+async function getText(url: string, triesLeft = 2): Promise<string> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Text not found');
+    return await response.text();
+  } catch (reason) {
+    if (!triesLeft) throw reason;
+    await new Promise(resolve => window.setTimeout(resolve, 700));
+    return getText(url, triesLeft - 1);
+  }
+}
+
 const loaded = new Map<string, Promise<string>>();
 
 /** Gets a post's text once per visit. The page and the search share it. */
 export function loadText(path: string) {
   let text = loaded.get(path);
   if (!text) {
-    text = fetch(resolveAsset(path)).then(response => {
-      if (!response.ok) throw new Error('Text not found');
-      return response.text();
-    });
+    text = getText(resolveAsset(path));
     text.catch(() => loaded.delete(path));
     loaded.set(path, text);
   }

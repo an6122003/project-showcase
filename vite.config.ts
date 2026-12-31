@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import fs from 'fs';
 import { defineConfig, Plugin } from 'vite';
+import { kolPage, posts } from './src/components/kol/posts';
 
 /**
  * Vite plugin to serve PDF files from a dedicated /api/asset/ endpoint.
@@ -81,62 +82,75 @@ function servePdfs(): Plugin {
   };
 }
 
+const SITE = 'https://annguyen.work';
+
 /**
- * Pages people share by link get a real HTML file with their own title and preview picture.
- * Without it GitHub Pages answers 404 first, and chat apps show no preview.
+ * Every KOL page gets a real HTML file with its own title and preview picture. Without it GitHub Pages answers 404
+ * first, and chat apps show no preview. `early` is what the first screen needs, so the browser fetches it right away.
  */
-const sharedPages = [
-  {
-    path: 'kol/series/saigon-race',
-    lang: 'vi',
-    title: '10 prompt làm game đua xe đêm Sài Gòn | An À Ha',
-    description: 'Đua thử ngay trên trình duyệt và lấy đúng 10 prompt mình đã dùng.',
-    image: 'https://annguyen.work/kol/series/saigon-race/cover.jpg',
-  },
-  {
-    path: 'kol/series/saigon-drive',
-    lang: 'vi',
-    title: '12 prompt biến game đồ chơi thành Sài Gòn thật | An À Ha',
-    description: 'Lái thử game taxi Sài Gòn ngay trên trình duyệt và lấy 12 prompt mình đã dùng.',
-    image: 'https://annguyen.work/kol/series/saigon-drive/cover.jpg',
-  },
+const kolPages = [
+  { path: 'kol', type: 'website', title: kolPage.title, description: kolPage.description, image: kolPage.share, early: [kolPage.portrait] },
+  ...posts.filter(post => post.text).map(post => ({
+    path: `kol/series/${post.slug}`,
+    type: 'article',
+    title: `${post.title} | An À Ha`,
+    description: post.description,
+    image: post.share ?? post.cover,
+    early: [post.text!, ...(post.cover ? [post.cover] : [])],
+  })),
 ];
 
-function writeSharedPages(): Plugin {
+const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+function writeKolPages(): Plugin {
   let outDir: string;
   return {
-    name: 'write-shared-pages',
+    name: 'write-kol-pages',
     apply: 'build',
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
     },
     closeBundle() {
-      const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
-      for (const page of sharedPages) {
+      const template = path.join(outDir, 'kol.html');
+      const html = fs.readFileSync(template, 'utf8').replace(/<!--.*?-->\n/s, '');
+      const fonts = fs.readdirSync(path.join(outDir, 'assets')).filter(name => /^archivo-(latin|vietnamese)-wdth-normal.*\.woff2$/.test(name));
+      for (const page of kolPages) {
+        if (!page.image || !fs.existsSync(path.join(outDir, page.image))) throw new Error(`No preview picture for ${page.path}: ${page.image}`);
+        const title = escapeHtml(page.title);
+        const description = escapeHtml(page.description);
         const tags = [
-          ['og:type', 'article'],
-          ['og:url', `https://annguyen.work/${page.path}/`],
-          ['og:title', page.title],
-          ['og:description', page.description],
-          ['og:image', page.image],
-          ['og:image:width', '1200'],
-          ['og:image:height', '630'],
-        ].map(([property, content]) => `<meta property="${property}" content="${content}" />`);
+          `<meta name="description" content="${description}" />`,
+          ...[
+            ['og:type', page.type],
+            ['og:url', `${SITE}/${page.path}/`],
+            ['og:title', title],
+            ['og:description', description],
+            ['og:image', `${SITE}${page.image}`],
+            ['og:image:width', '1200'],
+            ['og:image:height', '630'],
+          ].map(([property, content]) => `<meta property="${property}" content="${content}" />`),
+          '<meta name="twitter:card" content="summary_large_image" />',
+          ...fonts.map(name => `<link rel="preload" as="font" type="font/woff2" href="/assets/${name}" crossorigin />`),
+          ...page.early.map(file => (file.endsWith('.md') ? `<link rel="preload" as="fetch" href="${file}" crossorigin />` : `<link rel="preload" as="image" type="image/${path.extname(file).slice(1).replace('jpg', 'jpeg')}" href="${file}" />`)),
+        ];
         const pageHtml = html
-          .replace('<html lang="en">', `<html lang="${page.lang}">`)
-          .replace(/<title>.*?<\/title>/s, `<title>${page.title}</title>`)
-          .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${page.description}" />`)
-          .replace('</head>', `  ${[...tags, '<meta name="twitter:card" content="summary_large_image" />'].join('\n    ')}\n  </head>`);
+          .replace(/<title>.*?<\/title>/s, () => `<title>${title}</title>`)
+          .replace('</head>', () => `  ${tags.join('\n    ')}\n  </head>`);
         fs.mkdirSync(path.join(outDir, page.path), { recursive: true });
         fs.writeFileSync(path.join(outDir, page.path, 'index.html'), pageHtml);
       }
+      // Only a template: left in place, GitHub Pages could serve it for /kol.
+      fs.rmSync(template);
     },
   };
 }
 
 export default defineConfig({
   base: '/',
-  plugins: [servePdfs(), react(), tailwindcss(), writeSharedPages()],
+  plugins: [servePdfs(), react(), tailwindcss(), writeKolPages()],
+  build: {
+    rollupOptions: { input: ['index.html', 'kol.html'] },
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, '.'),

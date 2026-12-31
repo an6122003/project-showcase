@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
@@ -18,8 +18,10 @@ import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { PresentationSlide } from './components/PresentationSlide';
 import { PortfolioFocus } from './components/portfolioFocus';
-import { KolLandingPage } from './components/KolLandingPage';
-import { KolMarkdownPage } from './components/KolMarkdownPage';
+
+// Loaded on /kol only, so their font and animation code stay off the portfolio.
+const KolLandingPage = lazy(() => import('./components/KolLandingPage').then(module => ({ default: module.KolLandingPage })));
+const KolPostPage = lazy(() => import('./components/kol/blog/PostPage').then(module => ({ default: module.PostPage })));
 
 export default function App() {
   const redirectedPath = new URLSearchParams(window.location.search).get('redirect');
@@ -32,12 +34,11 @@ export default function App() {
   const [activeFocus, setActiveFocus] = useState<PortfolioFocus>('product');
   const normalizedPath = window.location.pathname.replace(/\/+$/, '');
   const isKolView = normalizedPath === '/kol';
-  const isRemotionEpisodeView = normalizedPath === '/kol/series/remotion';
-  const isFotocajaEpisodeView = normalizedPath === '/kol/series/fotocaja';
-  const isSaigonDriveView = normalizedPath === '/kol/series/saigon-drive';
-  const isSaigonRaceView = normalizedPath === '/kol/series/saigon-race';
+  const kolPost = normalizedPath.match(/^\/kol\/series\/([^/]+)$/)?.[1];
+  const isPortfolio = !isKolView && !kolPost;
 
   useEffect(() => {
+    if (!isPortfolio) return;
     const handleScroll = () => {
       if (window.scrollY > 400) {
         setShowTopBtn(true);
@@ -56,7 +57,7 @@ export default function App() {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('hashchange', handleHashChange);
     };
-  }, []);
+  }, [isPortfolio]);
 
   const scrollToTop = () => {
     window.scrollTo({
@@ -77,23 +78,19 @@ export default function App() {
   }
 
   if (isKolView) {
-    return <KolLandingPage />;
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-kol-blue" />}>
+        <KolLandingPage />
+      </Suspense>
+    );
   }
 
-  if (isRemotionEpisodeView) {
-    return <KolMarkdownPage markdownPath="/kol/series/remotion.md" />;
-  }
-
-  if (isFotocajaEpisodeView) {
-    return <KolMarkdownPage markdownPath="/kol/series/fotocaja/article.md" />;
-  }
-
-  if (isSaigonDriveView) {
-    return <KolMarkdownPage markdownPath="/kol/series/saigon-drive/article.md" />;
-  }
-
-  if (isSaigonRaceView) {
-    return <KolMarkdownPage markdownPath="/kol/series/saigon-race/article.md" />;
+  if (kolPost) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-white" />}>
+        <KolPostPage slug={kolPost} />
+      </Suspense>
+    );
   }
 
   return (

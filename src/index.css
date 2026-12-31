@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -7,6 +6,18 @@
   --color-brand-border: #EAEAEA;
   --color-brand-text: #111111;
   --color-brand-subtext: #666666;
+
+  /* KOL pages: blue and white lead, pastels carry the colour */
+  --font-kol: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-kol-blue: #2A62FF;
+  --color-kol-blue-deep: #1B45D0;
+  --color-kol-ink: #0E1B4D;
+  --color-kol-mist: #F1F6FF;
+  --color-kol-sky: #D6E7FF;
+  --color-kol-pink: #FFD9E6;
+  --color-kol-lilac: #E0D9FF;
+  --color-kol-mint: #CDF2E2;
+  --color-kol-butter: #FFEDA3;
 }
 
 @layer base {
@@ -16,6 +27,23 @@
   body {
     background-color: var(--color-brand-bg);
     color: var(--color-brand-text);
+  }
+  /* Archivo sets its spaces tight, and buttons don't inherit word spacing. */
+  .font-kol :where(h1, h2, h3, p, button) {
+    word-spacing: 0.07em;
+  }
+  /* The page behind an open panel stays still. The empty space is where its scrollbar was (see openPanel.ts). */
+  html:has(dialog[open]) {
+    --gap: var(--scrollbar, 0px);
+    overflow: hidden;
+    padding-right: var(--gap);
+  }
+  /* The search panel stays visible while it wipes away. */
+  .kol-search {
+    transition: display 0.35s allow-discrete, overlay 0.35s allow-discrete;
+  }
+  .kol-search:not([open]) {
+    pointer-events: none;
   }
 }
 

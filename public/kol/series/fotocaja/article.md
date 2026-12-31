@@ -2,7 +2,7 @@
 
 **App chỉnh sửa ảnh 2D miễn phí, không cần đăng nhập và không thu thập dữ liệu cá nhân.**
 
-![Fotocaja cover](/kol/series/fotocaja/cover.png)
+![Fotocaja cover](/kol/series/fotocaja/cover.webp)
 
 ## Fotocaja là gì?
 

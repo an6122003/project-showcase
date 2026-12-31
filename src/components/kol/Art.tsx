@@ -1,19 +1,17 @@
 import React from 'react';
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
+import sizes from 'virtual:picture-sizes';
 import { resolveAsset } from './data';
-import { EASE_OUT } from './motion';
 
-/** Decoration objects, cut out on a transparent background. The sizes hold their place while they load. */
-const ART: Record<string, { width: number; height: number }> = {};
-
+/** The decoration objects in public/kol/art: a webp each, cut out on a transparent background. */
 export type ArtName = string;
-export const hasArt = (name: ArtName) => name in ART;
+const fileOf = (name: ArtName) => `/kol/art/${name}.webp`;
+export const hasArt = (name: ArtName) => fileOf(name) in sizes;
 
 /** One object. It is decoration, so screen readers skip it. */
 export function Art({ name, className = '', eager = false }: { name: ArtName; className?: string; eager?: boolean }) {
-  const size = ART[name];
-  if (!size) return null;
-  return <img src={resolveAsset(`/kol/art/${name}.webp`)} alt="" {...size} draggable={false} loading={eager ? 'eager' : 'lazy'} className={`h-auto select-none ${className}`} />;
+  if (!hasArt(name)) return null;
+  return <img src={resolveAsset(fileOf(name))} alt="" {...sizes[fileOf(name)]} draggable={false} loading={eager ? 'eager' : 'lazy'} className={`h-auto select-none ${className}`} />;
 }
 
 /**
@@ -33,7 +31,7 @@ export function FloatingArt({ name, className = '', depth = 1, turn = 5, delay =
   const { scrollY } = useScroll();
   const x = useTransform(() => (pointer && !reduced ? pointer.x.get() * -16 * depth : 0));
   const y = useTransform(() => (reduced ? 0 : (pointer ? pointer.y.get() * -12 * depth : 0) - (eager ? Math.min(scrollY.get(), 1200) * 0.14 * depth : 0)));
-  if (!ART[name]) return null;
+  if (!hasArt(name)) return null;
   return (
     <motion.div aria-hidden="true" className={`pointer-events-none ${className}`} style={{ x, y }}>
       <motion.div
@@ -52,5 +50,3 @@ export function FloatingArt({ name, className = '', depth = 1, turn = 5, delay =
     </motion.div>
   );
 }
-
-export const POP = { duration: 0.8, ease: EASE_OUT } as const;

@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import fs from 'fs';
+import { imageSize } from 'image-size';
 import { defineConfig, Plugin } from 'vite';
 import { kolPage, posts } from './src/components/kol/posts';
 
@@ -82,6 +83,29 @@ function servePdfs(): Plugin {
   };
 }
 
+/**
+ * The width and height of every picture of the posts and the decoration, as `virtual:picture-sizes`. The pages use them
+ * to keep a picture's space free while it loads. Restart the dev server after adding a picture.
+ */
+function pictureSizes(): Plugin {
+  const name = 'virtual:picture-sizes';
+  return {
+    name: 'picture-sizes',
+    resolveId: id => (id === name ? `\0${name}` : undefined),
+    load(id) {
+      if (id !== `\0${name}`) return;
+      const sizes = ['art', 'series'].flatMap(folder => {
+        const files = fs.readdirSync(path.join(__dirname, 'public/kol', folder), { recursive: true, encoding: 'utf8' });
+        return files.filter(file => /\.(webp|jpg|png)$/.test(file)).map(file => {
+          const { width, height } = imageSize(fs.readFileSync(path.join(__dirname, 'public/kol', folder, file)));
+          return [`/kol/${folder}/${file.replaceAll(path.sep, '/')}`, { width, height }];
+        });
+      });
+      return `export default ${JSON.stringify(Object.fromEntries(sizes))}`;
+    },
+  };
+}
+
 const SITE = 'https://annguyen.work';
 
 /**
@@ -96,7 +120,7 @@ const kolPages = [
     title: `${post.title} | An À Ha`,
     description: post.description,
     image: post.share ?? post.cover,
-    early: [post.text!, ...(post.cover ? [post.cover] : [])],
+    early: [post.text!, ...(post.early ?? (post.cover ? [post.cover] : []))],
   })),
 ];
 
@@ -147,7 +171,7 @@ function writeKolPages(): Plugin {
 
 export default defineConfig({
   base: '/',
-  plugins: [servePdfs(), react(), tailwindcss(), writeKolPages()],
+  plugins: [servePdfs(), pictureSizes(), react(), tailwindcss(), writeKolPages()],
   build: {
     rollupOptions: { input: ['index.html', 'kol.html'] },
   },

@@ -9,7 +9,7 @@ import { SocialLinks } from './Shell';
 /** The way to reach An. It closes both sides of /kol. Without a picture, the title and the buttons share the width. */
 export function Contact({ id, title, text, art }: { id: string; title: string; text: string; art: ArtName }) {
   return (
-    <section id={id} className="relative -mt-9 rounded-t-[2.25rem] bg-kol-sky pb-36 pt-14 lg:rounded-t-[3rem] lg:pb-10 lg:pt-24">
+    <section id={id} className="relative -mt-9 rounded-t-[2.25rem] bg-kol-sky pb-36 pt-14 lg:-mt-12 lg:rounded-t-[3rem] lg:pb-10 lg:pt-24">
       <div className="mx-auto max-w-[90rem] px-5 [container-type:inline-size] lg:px-12">
         <div className={`lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-16 ${hasArt(art) ? 'lg:grid-rows-[1fr_auto_auto_1fr]' : 'lg:items-end'}`}>
           <FloatingArt name={art} depth={0.8} turn={3} className="mx-auto mb-4 w-[62%] max-w-72 lg:col-start-2 lg:row-span-4 lg:mb-0 lg:w-full lg:max-w-[27rem] lg:self-center" />

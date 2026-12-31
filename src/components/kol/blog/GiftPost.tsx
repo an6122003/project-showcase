@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, FolderGit2, X } from 'lucide-react';
-import { AnimatePresence, animate, motion, useAnimationFrame, useInView, useMotionValue, useReducedMotion, useScroll, useTransform, wrap, type MotionValue } from 'motion/react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, FolderGit2, TableProperties, X } from 'lucide-react';
+import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { Art } from '../Art';
 import { ACCENT_CLIP, EASE_OUT, Reveal, useHasScrolled } from '../motion';
 import { openPanel } from '../openPanel';
@@ -8,95 +8,18 @@ import { Portrait } from '../Portrait';
 import { PostCover } from '../PostCover';
 import type { KolPost } from '../posts';
 import { SiteNav } from '../Shell';
+import { useWide } from '../useWide';
 import { EmailForm, OpenedNote, useGift } from './gift';
-import { Blocks, Compare, Cropped, DeckCard, Ending, goTo, H2, PlayButton, PromptCard, SPOT, TONES } from './parts';
-import { giftParts, keepNames, parseArticle, type Article, type Block, type GateBlock, type Section } from './post';
+import { Blocks, Cropped, Ending, FileIcon, goTo, H2, PairCompare, PlayButton, PromptCard, SPOT, StackedCompare, TONES } from './parts';
+import { giftParts, keepNames, parseArticle, type Article, type Block, type CompareBlock, type GateBlock, type Section } from './post';
+import { Fan, RisingCover, Wheel } from './stage';
 
 const PAGE = 'mx-auto max-w-[82rem] px-5 lg:px-12';
 const BUTTER = 'bg-kol-butter text-kol-ink hover:bg-[#FFE27A]';
-const STEP = 13;
-
-function WheelCard({ index, count, turn, children }: { index: number; count: number; turn: MotionValue<number>; children: React.ReactNode }) {
-  const half = (count * STEP) / 2;
-  const rotate = useTransform(turn, at => wrap(-half, half, index * STEP + at));
-  return (
-    <motion.div className="absolute left-1/2 top-9 -ml-[calc(var(--card)/2)] w-[var(--card)]" style={{ rotate, transformOrigin: '50% var(--radius-wheel)' }}>
-      <motion.div whileHover={{ y: -24 }} transition={{ type: 'spring', stiffness: 260, damping: 20 }}>{children}</motion.div>
-    </motion.div>
-  );
-}
-
-/** The prompts as a wheel of cards. It turns by itself, follows a drag, and spins when the gift opens. */
-function Wheel({ cards }: { cards: NonNullable<KolPost['cards']> }) {
-  const gift = useGift();
-  const reduced = useReducedMotion();
-  const box = useRef<HTMLDivElement>(null);
-  const onScreen = useInView(box);
-  const turn = useMotionValue(0);
-  const push = useRef(0);
-  const isHeld = useRef(false);
-  const around = Array.from({ length: Math.ceil(12 / cards.length) * cards.length }, (_, index) => ({ ...cards[index % cards.length], number: (index % cards.length) + 1 }));
-
-  useAnimationFrame((_, delta) => {
-    if (reduced || !onScreen || isHeld.current) return;
-    const step = Math.min(delta, 40);
-    push.current *= 0.9965 ** step;
-    turn.set(turn.get() + (push.current - 0.0024) * step);
-  });
-
-  useEffect(() => {
-    if (reduced || !gift.openings) return;
-    const controls = animate(turn, turn.get() - 150, { duration: 1.7, ease: EASE_OUT });
-    return () => controls.stop();
-  }, [gift.openings, reduced, turn]);
-
-  const degreesPerPixel = () => STEP / ((box.current?.querySelector<HTMLElement>('[data-card]')?.offsetWidth ?? 200) * 0.92);
-
-  return (
-    <motion.div
-      ref={box}
-      aria-hidden="true"
-      onPanStart={() => {
-        isHeld.current = true;
-        push.current = 0;
-      }}
-      onPan={(_, info) => turn.set(turn.get() + info.delta.x * degreesPerPixel())}
-      onPanEnd={(_, info) => {
-        isHeld.current = false;
-        push.current = (info.velocity.x / 1000) * degreesPerPixel();
-      }}
-      initial={reduced ? false : { y: 420, rotate: 24 }}
-      animate={{ y: 0, rotate: 0 }}
-      transition={{ duration: 1.5, delay: 0.15, ease: EASE_OUT }}
-      style={{ transformOrigin: '50% var(--radius-wheel)' }}
-      className="relative mt-auto h-[17.5rem] cursor-grab touch-pan-y select-none [--card:9.8rem] [--radius-wheel:37rem] active:cursor-grabbing sm:h-[21rem] sm:[--card:12rem] sm:[--radius-wheel:48rem] lg:h-[min(23rem,42svh)] lg:[--card:11.5rem] lg:[--radius-wheel:max(52rem,60vw)]"
-    >
-      {around.map((card, index) => (
-        <WheelCard key={index} index={index} count={around.length} turn={turn}>
-          <div data-card><DeckCard number={card.number} name={card.name} crop={card.crop} tone={TONES[index % TONES.length]} isOpen={gift.isOpen} /></div>
-        </WheelCard>
-      ))}
-    </motion.div>
-  );
-}
-
-/** For a post without prompt cards: its cover rises from the bottom instead of the wheel. */
-function RisingCover({ post }: { post: KolPost }) {
-  const reduced = useReducedMotion();
-  return (
-    <motion.div
-      aria-hidden="true"
-      initial={reduced ? false : { y: 320, rotate: 5 }}
-      animate={{ y: 0, rotate: -2 }}
-      transition={{ duration: 1.3, delay: 0.15, ease: EASE_OUT }}
-      className="mx-auto mt-auto h-[15rem] w-[min(88%,46rem)] overflow-hidden rounded-t-[2rem] bg-white p-2 pb-0 shadow-[0_18px_60px_-18px_rgba(6,20,80,0.6)] lg:h-[min(18rem,34svh)]"
-    >
-      <span className="block size-full overflow-hidden rounded-t-[1.6rem]"><PostCover post={post} eager /></span>
-    </motion.div>
-  );
-}
-
-function Hero({ title, post, gate, giftId, formRef }: { title: string; post: KolPost; gate: GateBlock; giftId: string; formRef: React.RefObject<HTMLDivElement | null> }) {
+const BESIDE = 'mt-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0';
+const isPicture = (block: Block) => block.kind === 'image';
+const isStep = (block: Block) => block.kind === 'heading' && Boolean(block.number);
+function Hero({ title, post, gate, pairs, giftId, formRef }: { title: string; post: KolPost; gate: GateBlock; pairs: CompareBlock[]; giftId: string; formRef: React.RefObject<HTMLDivElement | null> }) {
   const gift = useGift();
   const reduced = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
@@ -130,13 +53,48 @@ function Hero({ title, post, gate, giftId, formRef }: { title: string; post: Kol
           </AnimatePresence>
         </div>
       </motion.div>
-      {post.cards?.length ? <Wheel cards={post.cards} /> : <RisingCover post={post} />}
+      {post.cards?.length ? <Wheel cards={post.cards} /> : pairs.length ? <Fan pairs={pairs} /> : <RisingCover post={post} />}
     </header>
+  );
+}
+
+/** A guide in numbered steps. On wide screens the words of a step stay beside its pictures. */
+function Steps({ section, post, className }: { section: Section; post: KolPost; className: string }) {
+  const isWide = useWide();
+  const { blocks } = section;
+  const starts = blocks.flatMap((block, index) => (isStep(block) ? [index] : []));
+  return (
+    <section id={section.id} className={`${SPOT} ${className} [container-type:inline-size]`}>
+      <div className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-end lg:gap-16">
+        <h2 className={H2}>{section.title}</h2>
+        <div className="lg:-mb-5"><Blocks blocks={blocks.slice(0, starts[0])} post={post} /></div>
+      </div>
+      <ol className="mt-12 space-y-16 lg:mt-20 lg:space-y-24">
+        {starts.map((start, index) => {
+          const heading = blocks[start];
+          const step = blocks.slice(start + 1, starts[index + 1]);
+          if (heading.kind !== 'heading') return null;
+          return (
+            <li key={heading.id} id={heading.id} className={`${SPOT} lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16`}>
+              <div className="min-w-0 lg:sticky lg:top-28 lg:self-start">
+                <h3 className="flex items-center gap-4 text-[1.55rem] font-extrabold leading-[1.1] tracking-[-0.03em] lg:gap-5 lg:text-[1.9rem]">
+                  <span className="shrink-0 text-[4.75rem] font-black leading-[0.8] tracking-[-0.05em] text-kol-blue [font-stretch:70%] lg:text-[6rem]"><span className="sr-only">Bước </span>{heading.number}</span>
+                  <span className="min-w-0 text-balance">{heading.title}</span>
+                </h3>
+                <Blocks blocks={isWide ? step.filter(block => !isPicture(block)) : step} post={post} firstTone={index} />
+              </div>
+              {isWide && <div className="[&>:first-child]:mt-0 [&>:last-child]:mb-0"><Blocks blocks={step.filter(isPicture)} post={post} /></div>}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 
 /** One section. Its heading stays beside the text on wide screens; a set of prompts gets the whole width in two columns. */
 function Part({ section, post, children, className = 'pt-18 lg:pt-28' }: { section: Section; post: KolPost; children?: React.ReactNode; className?: string }) {
+  if (!children && section.blocks.filter(isStep).length > 2) return <Steps section={section} post={post} className={className} />;
   const heading = <h2 className={H2}>{section.title}</h2>;
   const prompts = section.blocks.filter(block => block.kind === 'prompt');
   if (!children && prompts.length > 3) {
@@ -160,11 +118,14 @@ function Part({ section, post, children, className = 'pt-18 lg:pt-28' }: { secti
   );
 }
 
-/** What the email opens, laid out as tiles. The contents come from the list above the email box in the post. */
-function Inside({ section, gate, post, onAsk }: { section: Section; gate: GateBlock; post: KolPost; onAsk: () => void }) {
+/**
+ * What the email opens, laid out as tiles. The contents come from the list above the email box in the post.
+ * `sampleId` adds a taste of the file below the tiles. Without `onAsk` there is nothing left to open.
+ */
+function Inside({ section, gate, post, sampleId, onAsk }: { section: Section; gate: GateBlock; post: KolPost; sampleId?: string; onAsk?: () => void }) {
   const parts = giftParts(section.blocks);
   const teaser = <p className="max-h-52 select-none overflow-hidden whitespace-pre-wrap text-[1.05rem] font-medium leading-relaxed [mask-image:linear-gradient(to_bottom,black_30%,transparent)]">{gate.preview}</p>;
-  const openButton = (
+  const openButton = onAsk && (
     <button type="button" onClick={onAsk} className="inline-flex min-h-14 items-center justify-center rounded-full bg-kol-blue px-8 text-[1.1rem] font-extrabold text-white outline-none transition-colors hover:bg-kol-blue-deep focus-visible:ring-4 focus-visible:ring-kol-ink max-sm:w-full">Mở {gate.what}</button>
   );
 
@@ -187,9 +148,10 @@ function Inside({ section, gate, post, onAsk }: { section: Section; gate: GateBl
   const names = cards.map(card => card.name.toLowerCase());
   const isSet = (text: string) => text.toLowerCase().replace(/\.$/, '').split(', ').filter(name => names.includes(name)).length > 4;
   const capital = (text: string) => text.replace(/^./, first => first.toUpperCase());
+  /** "10 prompt từng bước" is a big 10 and "Prompt từng bước". A number further on stays in the title too. */
   const split = (name: string) => {
     const count = name.match(/^(\d+)\s+(.+)$/);
-    return { number: count?.[1], title: count ? capital(count[2]) : name };
+    return { number: count?.[1] ?? name.match(/\d+/)?.[0], title: count ? capital(count[2]) : name };
   };
   const set = parts.find(part => isSet(part.text));
   const tiles = parts.filter(part => part !== set);
@@ -204,7 +166,7 @@ function Inside({ section, gate, post, onAsk }: { section: Section; gate: GateBl
           <h2 className={H2}>{section.title}</h2>
           {intro?.kind === 'text' && <p className="mt-3.5 max-w-[34rem] text-pretty text-[1.12rem] leading-relaxed text-kol-ink/85">{intro.text}</p>}
         </div>
-        <div className="hidden shrink-0 lg:block">{openButton}</div>
+        {openButton && <div className="hidden shrink-0 lg:block">{openButton}</div>}
       </div>
       {set && (
         <Reveal className="mt-7 rounded-[2.1rem] bg-kol-sky p-5 sm:p-6 lg:mt-10 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:items-center lg:gap-9 lg:p-8">
@@ -226,9 +188,10 @@ function Inside({ section, gate, post, onAsk }: { section: Section; gate: GateBl
         {tiles.map((part, index) => {
           const { number, title } = split(part.name);
           const isFullPrompt = part.name === 'Prompt đầy đủ';
+          const Icon = /repo/i.test(part.name) ? FolderGit2 : TableProperties;
           return (
             <Reveal key={part.name} delay={0.07 * index} className={`flex flex-col justify-between gap-5 rounded-[2.1rem] p-6 lg:p-7 ${tiles.length === 1 ? 'lg:col-span-6' : index < tiles.length - wideTiles ? 'lg:col-span-2' : 'lg:col-span-3'} ${['bg-kol-butter', 'bg-kol-mint', 'bg-kol-pink'][index] ?? 'bg-kol-lilac'}`}>
-              {number ? <span className={NUMBER}>{number}</span> : isFullPrompt ? <div aria-hidden="true" className="rounded-[1.4rem] bg-white px-4 pt-4 max-lg:order-2 [&_p]:max-h-36 [&_p]:text-[0.98rem] lg:[&_p]:max-h-28">{teaser}</div> : <FolderGit2 aria-hidden="true" className="size-16 text-kol-blue" strokeWidth={1.8} />}
+              {number ? <span className={NUMBER}>{number}</span> : isFullPrompt ? <div aria-hidden="true" className="rounded-[1.4rem] bg-white px-4 pt-4 max-lg:order-2 [&_p]:max-h-36 [&_p]:text-[0.98rem] lg:[&_p]:max-h-28">{teaser}</div> : <Icon aria-hidden="true" className="size-16 text-kol-blue" strokeWidth={1.8} />}
               <div>
                 <h3 className={TITLE}>{title}</h3>
                 <p className="mt-2 text-pretty text-[1.05rem] leading-relaxed text-kol-ink/85">{capital(part.text)}</p>
@@ -237,14 +200,29 @@ function Inside({ section, gate, post, onAsk }: { section: Section; gate: GateBl
           );
         })}
       </div>
-      <div className="mt-6 lg:hidden">{openButton}</div>
+      {sampleId && onAsk && (
+        <Reveal className="mt-3.5 lg:mt-5">
+          <div id={sampleId} className={`rounded-[2.1rem] bg-kol-sky p-2 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,4fr)] lg:gap-2 ${SPOT}`}>
+            <div className="flex items-center gap-4 p-4 lg:flex-col lg:items-start lg:justify-between lg:p-5">
+              <FileIcon kind="MD" className="w-15 text-[1.05rem] lg:w-22 lg:text-[1.6rem]" />
+              <h3 className={TITLE}>{capital(gate.what)}</h3>
+            </div>
+            <div className="rounded-[1.6rem] bg-white px-5 pt-5 lg:px-7 lg:pt-7">{teaser}</div>
+          </div>
+        </Reveal>
+      )}
+      {openButton && <div className="mt-6 lg:hidden">{openButton}</div>}
     </section>
   );
 }
 
 function OpenedGift({ section, gate, post }: { section: Section; gate: GateBlock; post: KolPost }) {
   const gift = useGift();
-  const parts: Section[] = gate.isPage ? parseArticle(gift.text).sections : [{ id: 'qua-cua-ban', title: 'Prompt đầy đủ', blocks: [{ kind: 'prompt', long: true, texts: [{ text: gift.text }] }] }];
+  const parts = useMemo((): Section[] => {
+    if (!gate.isPage) return [{ id: 'qua-cua-ban', title: 'Prompt đầy đủ', blocks: [{ kind: 'prompt', long: true, texts: [{ text: gift.text }] }] }];
+    const { intro, sections } = parseArticle(gift.text);
+    return intro.length ? [{ id: 'qua-cua-ban', title: section.title, blocks: intro }, ...sections] : sections;
+  }, [gate.isPage, gift.text, section.title]);
   return (
     <motion.div id={section.id} className={SPOT} initial={gift.openings ? { opacity: 0, y: 90 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.3, ease: EASE_OUT }}>
       {parts.map((part, index) => <Part key={part.id} section={part} post={post} className={index ? undefined : 'pt-14 lg:pt-24'} />)}
@@ -294,7 +272,7 @@ function AskSheet({ gate, isShown, onClose }: { gate: GateBlock; isShown: boolea
     >
       {isShown && (
         <motion.div ref={panel} tabIndex={-1} initial={{ y: 420 }} animate={{ y: 0 }} transition={{ type: 'spring', stiffness: 280, damping: 30 }} className="relative w-full max-w-[34rem] rounded-t-[2.25rem] bg-kol-blue px-5 pb-8 pt-7 outline-none sm:rounded-[2.25rem] sm:p-10">
-          <Art name="gift" className="absolute -top-24 left-4 w-32 sm:-top-28 sm:left-8 sm:w-36" />
+          <Art name="gift" className="absolute -top-28 left-4 w-32 sm:-top-31 sm:left-8 sm:w-36" />
           <button type="button" onClick={onClose} aria-label="Đóng" className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-full bg-white/15 text-white outline-none hover:bg-white/25 focus-visible:ring-4 focus-visible:ring-kol-butter"><X className="size-5" strokeWidth={2.8} /></button>
           <EmailForm id="email-bang" look="large" label={`Điền email để mở ${gate.what}`} button={`Mở ${gate.what}`} className="[&_label]:pr-12" />
         </motion.div>
@@ -342,15 +320,27 @@ export function GiftPost({ article, post, section, gate }: { article: Article; p
 
   const texts = article.intro.filter(block => block.kind === 'text');
   const play = article.intro.find(block => block.kind === 'button');
-  const isPicture = (block: Block) => block.kind === 'image';
-  // Beside the opening words: the before and after, or else the first picture.
-  const picture = post.compare ? undefined : article.intro.find(isPicture);
-  const extra = article.intro.filter(block => block.kind !== 'text' && block !== play && block !== picture && !(block.kind === 'image' && block.src === post.compare?.src));
+  const pairs = article.intro.filter((block): block is CompareBlock => block.kind === 'compare');
+  // Beside the opening words: the before and after, or else the first picture. Several before and afters get a row of their own.
+  const picture = post.compare || pairs.length ? undefined : article.intro.find(isPicture);
+  const isRow = pairs.length > 1;
+  const extra = article.intro.filter(block => !['text', 'compare'].includes(block.kind) && block !== play && block !== picture && !(block.kind === 'image' && block.src === post.compare?.src));
   const isCredits = (part: Section) => part.title === 'Nguồn';
-  const [first, ...others] = article.sections.filter(part => part !== section && !isCredits(part));
+  // An email box alone in its section: the section before it says what is inside, and the gift opens right below that.
+  const before = article.sections[article.sections.indexOf(section) - 1];
+  const about = section.blocks.length === 1 && before && giftParts([...before.blocks, gate]).length ? before : undefined;
+  const [first, ...others] = article.sections.filter(part => part !== section && part !== about && !isCredits(part));
   const credits = article.sections.find(isCredits);
   const afterGate = gate.isPage ? section.blocks.slice(section.blocks.indexOf(gate) + 1) : [];
-  const inside = <Inside section={section} gate={gate} post={post} onAsk={ask} />;
+  const opened = isOpen && <OpenedGift section={section} gate={gate} post={post} />;
+  const inside = about ? (
+    <>
+      <Inside section={{ ...about, blocks: [...about.blocks, gate] }} gate={gate} post={post} sampleId={section.id} onAsk={isOpen ? undefined : ask} />
+      {opened}
+    </>
+  ) : (
+    !isOpen && <Inside section={section} gate={gate} post={post} onAsk={ask} />
+  );
 
   return (
     <>
@@ -361,22 +351,33 @@ export function GiftPost({ article, post, section, gate }: { article: Article; p
           </button>
         }
       />
-      <Hero title={keepNames(post.title)} post={post} gate={gate} giftId={section.id} formRef={heroForm} />
-      <main className="relative -mt-9 rounded-t-[2.25rem] bg-white lg:rounded-t-[3rem]">
+      <Hero title={keepNames(post.title)} post={post} gate={gate} pairs={pairs} giftId={section.id} formRef={heroForm} />
+      <main className="relative -mt-9 rounded-t-[2.25rem] bg-white lg:-mt-12 lg:rounded-t-[3rem]">
         <div className={PAGE}>
-          {isOpen && <OpenedGift section={section} gate={gate} post={post} />}
-          <section className={`pt-14 [container-type:inline-size] lg:pt-24 ${post.compare || picture ? 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_1fr] lg:gap-x-16' : ''}`}>
-            {texts[0] && <p className="max-w-[44rem] text-pretty text-[clamp(1.6rem,6.8cqw,2.1rem)] font-extrabold leading-[1.16] tracking-[-0.03em] lg:self-end">{texts[0].text}</p>}
-            {post.compare && <Compare compare={post.compare} className="mt-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0" />}
+          {!about && opened}
+          <section className={`pt-14 [container-type:inline-size] lg:pt-24 ${post.compare || picture || pairs.length ? 'lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_1fr] lg:gap-x-16' : ''}`}>
+            {texts[0] && (
+              <p className="max-w-[44rem] text-pretty text-[clamp(1.6rem,6.8cqw,2.1rem)] font-extrabold leading-[1.16] tracking-[-0.03em] lg:self-end">
+                {/* Bold here is what the reader types, so it looks like a field with words in it. */}
+                {texts[0].text.split('**').map((part, index) => (index % 2 ? <mark key={index} className="whitespace-nowrap rounded-[0.35em] bg-kol-butter px-[0.2em] text-inherit">{part}</mark> : part))}
+              </p>
+            )}
+            {post.compare && <StackedCompare compare={post.compare} className={BESIDE} />}
+            {pairs.length === 1 && <PairCompare pair={pairs[0]} className={BESIDE} />}
             {picture && <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-mt-9"><Blocks blocks={[picture]} post={post} /></div>}
-            <div className="mt-6 max-w-[43rem] lg:mt-2">
+            <div className={`mt-6 max-w-[43rem] ${isRow ? 'lg:-mb-5 lg:mt-0 lg:self-end' : 'lg:mt-2'}`}>
               <Blocks blocks={[...texts.slice(1), ...extra]} post={post} />
               {play && <PlayButton label={play.label} href={play.href} className="lg:mt-3" />}
             </div>
+            {isRow && (
+              <div className={`mt-8 grid gap-9 sm:gap-3.5 lg:col-span-2 lg:mt-12 lg:gap-5 ${pairs.length % 3 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+                {pairs.map((pair, index) => <PairCompare key={pair.after} pair={pair} delay={(index % 3) * 0.16} />)}
+              </div>
+            )}
           </section>
-          {gate.isPage && !isOpen && inside}
+          {gate.isPage && inside}
           {first && <Part section={first} post={post} />}
-          {!gate.isPage && !isOpen && inside}
+          {!gate.isPage && inside}
           {others.map(part => <Part key={part.id} section={part} post={post} />)}
           {afterGate.length > 0 && (
             <div className="pt-16 [container-type:inline-size] lg:grid lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-center lg:gap-16 lg:pt-24">
@@ -391,7 +392,7 @@ export function GiftPost({ article, post, section, gate }: { article: Article; p
       </main>
       {!isOpen && (
         <>
-          <AskBar title={section.title} post={post} isShown={hasScrolled && !isHeroForm && !isPastLastForm && !isAsking} onAsk={() => setIsAsking(true)} />
+          <AskBar title={about ? `Lấy ${gate.what}` : section.title} post={post} isShown={hasScrolled && !isHeroForm && !isPastLastForm && !isAsking} onAsk={() => setIsAsking(true)} />
           <AskSheet gate={gate} isShown={isAsking} onClose={() => setIsAsking(false)} />
         </>
       )}

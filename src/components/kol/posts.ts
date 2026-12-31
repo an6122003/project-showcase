@@ -31,6 +31,12 @@ export type KolPost = {
   /** The markdown file. A post on another site has `href` instead. */
   text?: string;
   href?: string;
+  /** It opens on the email screen, so the page waits on blue. */
+  hasGift?: boolean;
+  /** What the button on its card on /kol says. */
+  action?: string;
+  /** Pictures of the first screen, to fetch right away. Without this, the cover. */
+  early?: string[];
   /** Before and after stacked in one picture. `x`, `width` and `height` cut both sides the same way. */
   compare?: { src: string; caption: string; x: number; width: number; height: number; afterY: number };
   /** Cuts of the post's pictures, one per prompt. The names match the "### 1. Name" headings. */
@@ -39,9 +45,23 @@ export type KolPost = {
 
 const race = '/kol/series/saigon-race';
 const drive = '/kol/series/saigon-drive';
+const real = '/kol/series/nhu-that';
 const cut = (src: string, x: number, y: number, size: number): Crop => ({ src, x, y, size });
 
 export const posts: KolPost[] = [
+  {
+    slug: 'nhu-that',
+    series: 'game',
+    name: 'Nhìn như thật',
+    title: 'Nhìn như thật: 100 prompt trong một file',
+    description: 'Thả file vào Claude, gõ ba chữ, game của bạn tự nâng hình. Có hướng dẫn và game mẫu để thử.',
+    tone: 'bg-kol-mint',
+    cover: `${real}/cover.jpg`,
+    text: `${real}/article.md`,
+    hasGift: true,
+    action: 'Lấy file và hướng dẫn',
+    early: [`${real}/dua-xe-goc.webp`, `${real}/dua-xe-sau.webp`],
+  },
   {
     slug: 'saigon-race',
     series: 'game',
@@ -52,6 +72,8 @@ export const posts: KolPost[] = [
     cover: `${race}/cover.jpg`,
     focus: '56% 50%',
     text: `${race}/article.md`,
+    hasGift: true,
+    action: 'Xem prompt và chơi thử',
     compare: { src: `${race}/truoc-sau.webp`, caption: 'Cùng một khúc cua, trước và sau 10 prompt.', x: 172, width: 900, height: 628, afterY: 637 },
     cards: [
       { name: 'Con phố', crop: cut(`${race}/cover.jpg`, 500, 0, 330) },
@@ -76,6 +98,8 @@ export const posts: KolPost[] = [
     cover: `${drive}/cover.jpg`,
     focus: '28% 50%',
     text: `${drive}/article.md`,
+    hasGift: true,
+    action: 'Xem prompt và chơi thử',
     compare: { src: `${drive}/truoc-sau.webp`, caption: 'Cùng một con đường, trước và sau 12 prompt.', x: 150, width: 1000, height: 750, afterY: 750 },
     cards: [
       { name: 'Procedural noise', crop: cut(`${drive}/pho-co.webp`, 150, 0, 260) },
@@ -122,6 +146,7 @@ export const posts: KolPost[] = [
     title: 'Hướng dẫn setup và tạo video bằng Remotion với AI',
     description: 'Tạo video bằng React, phù hợp để demo automation và creative coding.',
     tone: 'bg-kol-lilac',
+    cover: '/kol/series/remotion/cover.webp',
     share: '/kol/series/remotion/share.jpg',
     text: '/kol/series/remotion.md',
   },

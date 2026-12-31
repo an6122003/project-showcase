@@ -9,7 +9,7 @@ import { PostCover } from '../PostCover';
 import { postHref, posts, type KolPost } from '../posts';
 import { find, toDoc, type Doc, type Found, type Piece } from './find';
 
-const SUGGESTIONS = ['đua xe', 'taxi Sài Gòn', 'bóng đổ', 'làm video', 'chỉnh ảnh', 'GPU'];
+const SUGGESTIONS = ['100 prompt', 'đua xe', 'taxi Sài Gòn', 'bóng đổ', 'làm video', 'chỉnh ảnh', 'GPU'];
 const wholeText = (text: string): Piece[] => [{ text, isMatch: false }];
 const everything: Found[] = posts.map(post => ({ post, title: wholeText(post.title), snippet: wholeText(post.description), places: [] }));
 

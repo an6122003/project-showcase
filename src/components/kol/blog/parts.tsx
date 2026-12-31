@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, Copy, Lock, MoveHorizontal, Play } from 'lucide-react';
-import { animate, motion, useInView, useMotionTemplate, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
+import { ArrowUpRight, Check, Copy, Download, Lock, MoveHorizontal, Play } from 'lucide-react';
+import { animate, motion, useInView, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from 'motion/react';
+import sizes from 'virtual:picture-sizes';
 import { featuredLinks, resolveAsset } from '../data';
 import { ACCENT_CLIP, EASE_OUT, Reveal } from '../motion';
 import { PostCover } from '../PostCover';
 import { postHref, posts, type Crop, type KolPost } from '../posts';
-import { keepNames, type Block, type GateBlock, type PromptBlock } from './post';
+import { keepNames, type Block, type CompareBlock, type FileBlock, type GateBlock, type PromptBlock } from './post';
 
 export const TONES = ['bg-kol-sky', 'bg-kol-pink', 'bg-kol-mint', 'bg-kol-butter', 'bg-kol-lilac'];
 /** Section titles of a post. */
@@ -34,7 +35,7 @@ export function Inline({ text }: { text: string }) {
             </a>
           );
         }
-        if (/^`.+`$/.test(part)) return <code key={index} className="rounded-md bg-kol-sky px-1.5 py-0.5 text-[0.88em] font-semibold [overflow-wrap:anywhere]">{part.slice(1, -1)}</code>;
+        if (/^`.+`$/.test(part)) return <code key={index} className="rounded-md bg-kol-sky box-decoration-clone px-1.5 py-0.5 font-kol text-[0.94em] font-semibold [overflow-wrap:anywhere]">{part.slice(1, -1)}</code>;
         if (/^\*\*.+\*\*$/.test(part)) return <strong key={index} className="font-bold text-kol-ink">{part.slice(2, -2)}</strong>;
         return part;
       })}
@@ -110,66 +111,152 @@ export function DeckCard({ number, name, crop, tone, isOpen }: { number: number;
   );
 }
 
-/** Before and after on top of each other. Drag, tap or use the arrow keys; the seam has the slant of the accent mark. */
-export function Compare({ compare, className = '' }: { compare: NonNullable<KolPost['compare']>; className?: string }) {
-  const { src, caption, x, width, height, afterY } = compare;
+/** Two layers with a seam between them that has the slant of the accent mark. `seam` is its place, in percent from the left. */
+export function Split({ before, after, seam, slant = 5 }: { before: React.ReactNode; after: React.ReactNode; seam: MotionValue<number>; slant?: number }) {
+  const topX = useTransform(seam, at => at - slant);
+  const bottomX = useTransform(seam, at => at + slant);
+  const cut = useMotionTemplate`polygon(-10% 0, ${topX}% 0, ${bottomX}% 100%, -10% 100%)`;
+  const line = useMotionTemplate`polygon(calc(${topX}% - 3px) 0, calc(${topX}% + 3px) 0, calc(${bottomX}% + 3px) 100%, calc(${bottomX}% - 3px) 100%)`;
+  return (
+    <>
+      <div className="absolute inset-0">{after}</div>
+      <motion.div className="absolute inset-0" style={{ clipPath: cut }}>{before}</motion.div>
+      <motion.div aria-hidden="true" className="absolute inset-0 bg-white" style={{ clipPath: line }} />
+    </>
+  );
+}
+
+/** Before and after on top of each other. Drag, tap or use the arrow keys. */
+function Compare({ before, after, ratio, caption, delay = 0, className = '' }: { before: React.ReactNode; after: React.ReactNode; ratio: string; caption: string; delay?: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const start = useRef({ x: 0, y: 0 });
   const reduced = useReducedMotion();
   const inView = useInView(ref, { once: true, margin: '0px 0px -30% 0px' });
   const [value, setValue] = useState(50);
-  const seam = useMotionValue(reduced ? 50 : 96);
-  const SLANT = 5;
-  const topX = useTransform(seam, at => at - SLANT);
-  const bottomX = useTransform(seam, at => at + SLANT);
-  const before = useMotionTemplate`polygon(-10% 0, ${topX}% 0, ${bottomX}% 100%, -10% 100%)`;
-  const line = useMotionTemplate`polygon(calc(${topX}% - 3px) 0, calc(${topX}% + 3px) 0, calc(${bottomX}% + 3px) 100%, calc(${bottomX}% - 3px) 100%)`;
+  const target = useMotionValue(reduced ? 50 : 96);
+  const spring = useSpring(target, { stiffness: 700, damping: 54 });
+  const seam = reduced ? target : spring;
   const handle = useMotionTemplate`${seam}%`;
 
   // Sweeps in once, so people see it moves.
   useEffect(() => {
     if (!inView || reduced) return;
-    const controls = animate(seam, 50, { duration: 1.5, ease: EASE_OUT });
+    const controls = animate(target, 50, { duration: 1.5, delay, ease: EASE_OUT });
     return () => controls.stop();
-  }, [inView, reduced, seam]);
+  }, [inView, reduced, target, delay]);
 
-  const picture = (top: number) => (
-    <img
-      src={resolveAsset(src)}
-      alt=""
-      draggable={false}
-      className="absolute h-auto max-w-none select-none"
-      style={{ width: `${(1200 / width) * 100}%`, left: `${(-x / width) * 100}%`, top: `${(-top / height) * 100}%` }}
-    />
-  );
+  const move = (to: number) => {
+    const next = Math.min(96, Math.max(4, to));
+    setValue(Math.round(next));
+    // Also ends the sweep, if it's still going.
+    target.jump(next);
+  };
+  const follow = (event: React.MouseEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    move(((event.clientX - box.left) / box.width) * 100);
+  };
+  const label = 'pointer-events-none absolute bottom-3.5 rounded-full px-3.5 py-1 text-[0.95rem] font-bold transition-opacity duration-300 sm:bottom-5';
 
   return (
     <figure className={className}>
-      <div ref={ref} className="relative overflow-hidden rounded-[1.75rem] bg-kol-ink sm:rounded-[2.25rem]" style={{ aspectRatio: `${width} / ${height}` }}>
-        <div className="absolute inset-0">{picture(afterY)}</div>
-        <motion.div className="absolute inset-0" style={{ clipPath: before }}>{picture(0)}</motion.div>
-        <motion.div aria-hidden="true" className="absolute inset-0 bg-white" style={{ clipPath: line }} />
+      <div
+        ref={ref}
+        onPointerDown={event => {
+          if (event.button) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          start.current = { x: event.clientX, y: event.clientY };
+          if (event.pointerType === 'mouse') follow(event);
+        }}
+        onPointerMove={event => {
+          if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+          // A finger going up or down is scrolling the page.
+          const isSideways = Math.abs(event.clientX - start.current.x) > Math.abs(event.clientY - start.current.y);
+          if (event.pointerType === 'mouse' || isSideways) follow(event);
+        }}
+        onClick={follow}
+        className="relative cursor-ew-resize touch-pan-y select-none overflow-hidden rounded-[1.75rem] bg-kol-ink sm:rounded-[2.25rem]"
+        style={{ aspectRatio: ratio }}
+      >
+        <Split before={before} after={after} seam={seam} />
         <motion.span aria-hidden="true" className="absolute top-1/2 flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-kol-blue shadow-[0_10px_30px_-8px_rgba(6,20,80,0.6)]" style={{ left: handle }}>
           <MoveHorizontal className="size-6" strokeWidth={2.4} />
         </motion.span>
-        <span aria-hidden="true" className="absolute bottom-3.5 left-3.5 rounded-full bg-white px-3.5 py-1 text-[0.95rem] font-bold sm:bottom-5 sm:left-5">Trước</span>
-        <span aria-hidden="true" className="absolute bottom-3.5 right-3.5 rounded-full bg-kol-blue px-3.5 py-1 text-[0.95rem] font-bold text-white sm:bottom-5 sm:right-5">Sau</span>
-        <input
-          type="range"
-          min={4}
-          max={96}
-          value={value}
-          aria-label={`${caption} Kéo để so sánh.`}
-          onChange={event => {
-            const next = Number(event.target.value);
-            setValue(next);
-            animate(seam, next, reduced ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 46 });
-          }}
-          className="peer absolute inset-0 size-full cursor-ew-resize touch-pan-y opacity-0"
-        />
+        <span aria-hidden="true" className={`left-3.5 bg-white sm:left-5 ${label} ${value < 24 ? 'opacity-0' : ''}`}>Trước</span>
+        <span aria-hidden="true" className={`right-3.5 bg-kol-blue text-white sm:right-5 ${label} ${value > 78 ? 'opacity-0' : ''}`}>Sau</span>
+        {/* For the keyboard and screen readers. Fingers and the mouse move the picture itself. */}
+        <input type="range" min={4} max={96} step={2} value={value} aria-label={`Kéo để so trước và sau: ${caption}`} onChange={event => move(Number(event.target.value))} className="peer pointer-events-none absolute inset-0 size-full opacity-0" />
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[inherit] ring-inset peer-focus-visible:ring-4 peer-focus-visible:ring-kol-butter" />
       </div>
       <figcaption className="mt-3.5 px-1 text-[0.98rem] leading-snug text-kol-ink/80">{caption}</figcaption>
     </figure>
+  );
+}
+
+/** Before and after that come stacked in one picture. */
+export function StackedCompare({ compare, className }: { compare: NonNullable<KolPost['compare']>; className?: string }) {
+  const { src, caption, x, width, height, afterY } = compare;
+  const half = (top: number) => (
+    <img
+      src={resolveAsset(src)}
+      alt=""
+      draggable={false}
+      className="absolute h-auto max-w-none"
+      style={{ width: `${(1200 / width) * 100}%`, left: `${(-x / width) * 100}%`, top: `${(-top / height) * 100}%` }}
+    />
+  );
+  return <Compare before={half(0)} after={half(afterY)} ratio={`${width} / ${height}`} caption={caption} className={className} />;
+}
+
+/** Before and after in a picture each. */
+export function PairCompare({ pair, delay, className }: { pair: CompareBlock; delay?: number; className?: string }) {
+  const { width, height } = sizes[pair.after] ?? { width: 4, height: 5 };
+  const picture = (src: string) => <img src={resolveAsset(src)} alt="" loading="lazy" draggable={false} className="size-full object-cover" />;
+  return <Compare before={picture(pair.before)} after={picture(pair.after)} ratio={`${width} / ${height}`} caption={pair.caption} delay={delay} className={className} />;
+}
+
+/** A sheet of paper with a folded corner and the kind of file on it. */
+export function FileIcon({ kind, className = '' }: { kind: string; className?: string }) {
+  return (
+    <span aria-hidden="true" className={`relative flex aspect-[4/5] shrink-0 items-end justify-center rounded-[22%/18%] bg-kol-blue pb-[0.75em] font-black leading-none tracking-[-0.03em] text-white [clip-path:polygon(0_0,62%_0,100%_30%,100%_100%,0_100%)] ${className}`}>
+      <span className="absolute right-0 top-0 h-[30%] w-[38%] rounded-bl-[30%] bg-[#9CC7FF]" />
+      {kind}
+    </span>
+  );
+}
+
+/** A whole file: download it, copy it, or read it right here. */
+function FileCard({ file, className = 'my-6' }: { file: FileBlock; className?: string }) {
+  const { name, text } = file;
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+  return (
+    <div className={`rounded-[2.1rem] bg-kol-sky p-2 [container-type:inline-size] ${className}`}>
+      <div className="flex flex-col gap-5 p-3 pb-4 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:p-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <FileIcon kind={name.split('.').pop()!.toUpperCase()} className="w-15 text-[1.05rem]" />
+          <div className="min-w-0">
+            <p className="truncate text-[1.6rem] font-extrabold leading-tight tracking-[-0.03em]">{name}</p>
+            <p className="mt-0.5 text-balance text-[1rem] leading-snug text-kol-ink/85">{Math.max(1, Math.round(new Blob([text]).size / 1024))} KB, mở bằng app ghi chú nào cũng được</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 @2xl:shrink-0 @2xl:flex-nowrap">
+          <motion.button type="button" onClick={download} whileTap={{ scale: 0.96 }} className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-kol-blue px-6 text-[1.08rem] font-extrabold text-white outline-none transition-colors duration-300 hover:bg-kol-blue-deep focus-visible:ring-4 focus-visible:ring-kol-ink">
+            <Download className="size-5" strokeWidth={2.6} />
+            Tải file
+          </motion.button>
+          <CopyButton text={text} label="Chép cả file" className="min-h-14 flex-1 justify-center whitespace-nowrap bg-white text-kol-ink hover:text-kol-blue-deep" />
+        </div>
+      </div>
+      <p tabIndex={0} className="max-h-96 overflow-y-auto whitespace-pre-wrap break-words rounded-[1.6rem] bg-white p-5 text-[0.98rem] font-medium leading-relaxed outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-kol-blue">{text}</p>
+    </div>
   );
 }
 
@@ -193,6 +280,20 @@ export function PlayButton({ label, href, className = '' }: { label: string; hre
 /** A prompt to copy, with its number, name and picture when it has them. */
 export function PromptCard({ prompt, tone, crop, className = 'my-5' }: { prompt: PromptBlock; tone: string; crop?: Crop; className?: string }) {
   const { id, number, title, long, texts } = prompt;
+  // A few words to type: the words and the button share a row.
+  const isShort = !title && texts.length === 1 && texts[0].text.length < 60 && !texts[0].text.includes('\n');
+  if (isShort) {
+    return (
+      <Reveal className={className}>
+        <div className={`rounded-[1.9rem] p-2 ${tone}`}>
+          <div className="flex flex-wrap items-center justify-end gap-x-3 rounded-[1.5rem] bg-white p-2.5 pl-5">
+            <p className="min-w-0 grow basis-[9rem] break-words py-1.5 text-[1.15rem] font-bold leading-snug tracking-[-0.01em]">{texts[0].text}</p>
+            <CopyButton text={texts[0].text} label="Chép" />
+          </div>
+        </div>
+      </Reveal>
+    );
+  }
   return (
     <Reveal className={className}>
       <div id={id} className={`flex h-full flex-col rounded-[1.9rem] p-2 [container-type:inline-size] ${SPOT} ${tone}`}>
@@ -258,11 +359,11 @@ export function Blocks({ blocks, post, firstTone = 0 }: { blocks: Block[]; post:
             return <blockquote key={index} className={`my-6 rounded-[1.75rem] bg-kol-butter p-5 font-medium sm:p-6 ${TEXT}`}><Inline text={block.text} /></blockquote>;
           case 'image':
             return post.compare && block.src === post.compare.src ? (
-              <Compare key={index} compare={post.compare} className="my-9" />
+              <StackedCompare key={index} compare={post.compare} className="my-9" />
             ) : (
               <Reveal key={index} className="my-9">
                 <figure>
-                  <img src={resolveAsset(block.src)} alt={block.alt} loading="lazy" className="w-full rounded-[1.75rem] bg-kol-mist sm:rounded-[2.25rem]" />
+                  <img src={resolveAsset(block.src)} alt={block.alt} {...sizes[block.src]} loading="lazy" className="h-auto w-full rounded-[1.75rem] bg-kol-mist sm:rounded-[2.25rem]" />
                   {block.alt && <figcaption className="mt-3.5 px-1 text-[0.98rem] leading-snug text-kol-ink/80">{block.alt}</figcaption>}
                 </figure>
               </Reveal>
@@ -283,6 +384,10 @@ export function Blocks({ blocks, post, firstTone = 0 }: { blocks: Block[]; post:
               </div>
             );
           }
+          case 'compare':
+            return <PairCompare key={index} pair={block} className="my-9" />;
+          case 'file':
+            return <FileCard key={index} file={block} />;
           case 'gate':
             return <React.Fragment key={index}>{gateNote(block)}</React.Fragment>;
         }

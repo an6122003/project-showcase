@@ -41,28 +41,30 @@ function GameCard({ game, index, stack }: { game: KolPost; index: number; stack:
   const imageScale = useTransform(scrollYProgress, [0, 1], [reduced ? 1 : 1.28, 1]);
   // On phones the next card slides over this one.
   const covered = index < games.length - 1 && !reduced && !isWide;
-  const cover = () => (covered ? Math.min(1, Math.max(0, (stack.get() - 0.1) / 0.9)) : 0);
+  const cover = () => (covered ? Math.min(1, Math.max(0, (stack.get() * (games.length - 1) - index - 0.1) / 0.9)) : 0);
+  // Wide screens show two in a row. With an odd number, the newest lies across the top.
+  const isLead = index === 0 && games.length % 2 === 1;
   const cardScale = useTransform(() => 1 - cover() * 0.1);
   const shade = useTransform(() => cover() * 0.6);
 
   return (
-    <div ref={ref} className="max-lg:sticky lg:h-full" style={{ top: `calc(1rem + ${index * 14}px)` }}>
+    <div ref={ref} className={`max-lg:sticky lg:h-full ${isLead ? 'lg:col-span-2' : ''}`} style={{ top: `calc(1rem + ${index * 14}px)` }}>
       <motion.div className="h-full origin-top" style={{ scale: cardScale }}>
         <Reveal delay={isWide ? index * 0.1 : 0} className="h-full">
           <motion.a
             {...press}
             href={postHref(game)}
-            className={`group relative flex h-[min(74svh,620px)] flex-col overflow-hidden rounded-[2rem] p-2.5 outline-none focus-visible:ring-4 focus-visible:ring-kol-blue lg:h-[33rem] ${game.tone}`}
+            className={`group relative flex h-[min(74svh,620px)] flex-col overflow-hidden rounded-[2rem] p-2.5 outline-none focus-visible:ring-4 focus-visible:ring-kol-blue ${isLead ? 'lg:h-[25rem] lg:flex-row' : 'lg:h-[33rem]'} ${game.tone}`}
           >
-            <span className="block min-h-0 flex-1 overflow-hidden rounded-[1.5rem]">
+            <span className={`block min-h-0 flex-1 overflow-hidden rounded-[1.5rem] ${isLead ? 'lg:flex-[6] xl:flex-[7]' : ''}`}>
               <motion.span className="block size-full" style={{ scale: imageScale }}><PostCover post={game} /></motion.span>
             </span>
-            <span className="block px-2.5 pb-3 pt-5 lg:px-4 lg:pb-3.5 lg:pt-5">
-              <span className="block text-balance text-[clamp(2.6rem,13.4cqw,4rem)] font-black leading-[0.9] tracking-[-0.04em] [font-stretch:78%] lg:text-[2.75rem]">{game.name}</span>
-              <span className="mt-2.5 block text-balance text-[1.1rem] font-bold leading-tight">{keepNames(game.title)}</span>
+            <span className={`block px-2.5 pb-3 pt-5 lg:px-4 lg:pb-3.5 lg:pt-5 ${isLead ? 'lg:flex lg:flex-[5] lg:flex-col lg:items-start lg:justify-end lg:pl-7' : ''}`}>
+              <span className={`block text-balance text-[clamp(2.6rem,13.4cqw,4rem)] font-black leading-[0.9] tracking-[-0.04em] [font-stretch:78%] ${isLead ? 'lg:text-[2.75rem] xl:text-[3.75rem]' : 'lg:text-[2.75rem]'}`}>{game.name}</span>
+              <span className="mt-2.5 block text-balance text-[1.1rem] font-bold leading-tight">{keepNames(game.title.replace(`${game.name}: `, ''))}</span>
               <span className="mt-1.5 block max-w-md text-pretty text-[0.98rem] leading-snug text-kol-ink/85">{game.description}</span>
               <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-kol-blue py-3 pl-5 pr-4 text-base font-bold text-white transition-colors duration-300 group-hover:bg-kol-blue-deep">
-                Xem prompt và chơi thử
+                {game.action}
                 <ArrowRight className="size-5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1" />
               </span>
             </span>
@@ -182,7 +184,7 @@ function Services() {
       {work.services.map((service, index) => {
         const isActive = index === active;
         const { example } = service;
-        const name = 'block text-balance text-[1.85rem] font-extrabold leading-[1.02] tracking-[-0.035em] lg:text-[1.7rem] xl:text-[2.1rem]';
+        const name = 'block text-balance text-[1.85rem] font-extrabold leading-[1.02] tracking-[-0.035em] lg:text-[1.6rem] xl:text-[2.1rem]';
         // Straight on the outside, slanted where two panels meet.
         const left = index ? 'var(--slant)' : '0px';
         const right = index < count - 1 ? 'calc(100% - var(--slant))' : '100%';
@@ -196,9 +198,9 @@ function Services() {
             style={{ '--panel': `polygon(0 0, ${right} 0, 100% 100%, ${left} 100%)`, '--grow': isActive ? 2.4 : 1 } as React.CSSProperties}
             className={`relative text-kol-ink max-lg:overflow-hidden max-lg:rounded-[2rem] max-lg:p-6 lg:min-w-0 lg:[flex:var(--grow)_1_0%] lg:transition-[flex-grow] lg:duration-700 lg:ease-[cubic-bezier(0.22,1,0.36,1)] lg:[clip-path:var(--panel)] ${index ? 'lg:-ml-[calc(var(--slant)-0.7rem)]' : ''} ${service.tone}`}
           >
-            <div className={`relative z-10 lg:absolute lg:top-8 ${index ? 'lg:left-9 xl:left-11' : 'lg:left-8'}`}>
+            <div className={`relative z-10 lg:absolute lg:top-8 ${index ? 'lg:left-9 xl:left-11' : 'lg:left-6 xl:left-8'}`}>
               <h3 className={hasArt(service.art) ? 'max-lg:min-h-24 max-lg:max-w-[11rem]' : ''}>
-                {isWide ? <button type="button" aria-expanded={isActive} className={`${name} w-[11.5rem] rounded-lg text-left outline-none focus-visible:ring-4 focus-visible:ring-kol-blue`}>{service.name}</button> : <span className={name}>{service.name}</span>}
+                {isWide ? <button type="button" aria-expanded={isActive} className={`${name} w-[9rem] rounded-lg text-left xl:w-[11.5rem] outline-none focus-visible:ring-4 focus-visible:ring-kol-blue`}>{service.name}</button> : <span className={name}>{service.name}</span>}
               </h3>
               <p className={`mt-3 max-w-[25rem] text-pretty text-[1.08rem] leading-relaxed lg:mt-4 lg:w-[23rem] xl:w-[25rem] ${index ? 'lg:ml-5 xl:ml-7' : ''} ${shown}`}>{service.text}</p>
             </div>
@@ -206,7 +208,7 @@ function Services() {
             <a href={example.href} {...newTab} className="group mt-5 flex items-center gap-4 rounded-[1.5rem] bg-white p-2 pr-4 outline-none max-lg:focus-visible:ring-4 max-lg:focus-visible:ring-kol-blue lg:static lg:mt-0 lg:block lg:bg-transparent lg:p-0">
               <span className={`block h-20 w-26 shrink-0 lg:absolute lg:-bottom-8 lg:-right-4 lg:h-auto lg:w-[25vw] lg:origin-bottom-right lg:transition-transform lg:duration-700 lg:ease-[cubic-bezier(0.22,1,0.36,1)] lg:[aspect-ratio:16/11] xl:w-[min(28rem,27vw)] ${isActive ? 'lg:-rotate-3 lg:group-hover:-rotate-1 lg:group-hover:scale-[1.03]' : 'lg:pointer-events-none lg:translate-x-[12%] lg:translate-y-[22%] lg:rotate-3'}`}>
                 {/* Wide screens: the object sits on the top edge of the page. */}
-                <Art name={service.art} className={`absolute bottom-[96%] w-[46%] transition-[left] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] max-lg:hidden ${isActive ? 'left-[27%]' : 'left-[9%]'}`} />
+                <Art name={service.art} className={`absolute bottom-[96%] !h-[56%] !w-auto max-w-none transition-[left] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] max-lg:hidden ${isActive ? 'left-[27%]' : 'left-[9%]'}`} />
                 <img src={resolveAsset(example.image)} alt="" loading="lazy" className="relative size-full rounded-[1.1rem] object-cover lg:rounded-[1.5rem] lg:shadow-[0_24px_60px_-24px_rgba(14,27,77,0.55)]" style={{ objectPosition: example.focus }} />
               </span>
               <span className={`min-w-0 lg:absolute lg:bottom-8 lg:z-10 lg:w-[15rem] lg:rounded-[1.5rem] lg:bg-white lg:p-5 lg:group-focus-visible:ring-4 lg:group-focus-visible:ring-kol-blue xl:w-[18.5rem] ${index ? 'lg:left-[calc(var(--slant)+1.25rem)]' : 'lg:left-8'} ${shown}`}>
@@ -227,7 +229,7 @@ function Services() {
 
 function Work() {
   return (
-    <section id="minh-lam-gi" className="relative -mt-9 scroll-mt-0 rounded-t-[2.25rem] bg-kol-blue pb-24 pt-14 text-white lg:rounded-t-[3rem] lg:pb-32 lg:pt-24">
+    <section id="minh-lam-gi" className="relative -mt-9 scroll-mt-0 rounded-t-[2.25rem] bg-kol-blue pb-24 pt-14 text-white lg:-mt-12 lg:rounded-t-[3rem] lg:pb-36 lg:pt-24">
       <div className={PAGE}>
         <div className="px-1 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-end lg:gap-16 lg:px-0">
           <StretchHeading lines={['Đưa AI', 'vào việc thật']} className="lg:!text-[3.75rem]" />
@@ -239,7 +241,7 @@ function Work() {
             <h3 className="text-[1.9rem] font-extrabold leading-none tracking-[-0.035em] lg:pt-5 lg:text-[2.35rem]">Giải thưởng</h3>
             <FloatingArt name="trophy" depth={0.6} turn={4} className="w-28 lg:w-44" />
           </div>
-          <ul className="divide-y divide-white/25 border-y border-white/25">
+          <ul className="divide-y divide-white/25 border-y border-white/25 lg:self-start">
             {work.awards.map((award, index) => (
               <li key={award.name}>
                 <Reveal delay={index * 0.07} className="py-4 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-baseline lg:gap-8 lg:py-5">

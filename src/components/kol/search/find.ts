@@ -1,20 +1,34 @@
 import { parseArticle, type Block } from '../blog/post';
 import type { KolPost } from '../posts';
 
-/** A spot in a post that has its own address: a section or a named prompt. */
-type Place = { id: string; title: string; text: string };
-export type Doc = { post: KolPost; places: Place[] };
+/** One word of a text: where it is, its letters without the tone, the same letters without any mark, and the tone. */
+type Word = { at: number; letters: string; bare: string; tone: string };
+type Line = { text: string; words: Word[] };
+/** A spot in a post that has its own address: a section, a heading in it or a named prompt. */
+type Place = { id: string; title: Line; text: Line };
+export type Doc = { post: KolPost; name: Line; title: Line; description: Line; places: Place[] };
 export type Piece = { text: string; isMatch: boolean };
 export type Found = { post: KolPost; title: Piece[]; snippet: Piece[]; places: Array<{ id: string; title: Piece[] }> };
+/** One word that was typed: how many letters it marks, and which words it finds. */
+type Test = { size: number; isHit: (word: Word) => boolean };
 
-/** Changes text letter for letter before comparing, so a spot found in the result is the same spot in the original. */
-type Fold = (text: string) => string;
-const eachLetter = (change: (letter: string) => string): Fold => text => Array.from({ length: text.length }, (_, index) => change(text[index])[0]).join('');
-const lowercase = eachLetter(letter => letter.toLowerCase());
-/** Also drops the Vietnamese marks. */
-const bare = eachLetter(letter => letter.normalize('NFD')[0].toLowerCase().replace('đ', 'd'));
+const TONES = /[\u0300\u0301\u0303\u0309\u0323]/g;
 
-const wordsIn = (query: string, fold: Fold) => [...new Set(fold(query.normalize('NFC')).split(/[^\p{L}\p{N}]+/u).filter(Boolean))];
+function toWord(text: string, at: number): Word {
+  const parts = text.toLowerCase().normalize('NFD');
+  return {
+    at,
+    letters: parts.replace(TONES, '').normalize('NFC'),
+    bare: parts.replace(/\p{M}/gu, '').replace(/đ/g, 'd'),
+    tone: parts.match(TONES)?.[0] ?? '',
+  };
+}
+
+function toLine(input: string): Line {
+  const text = input.normalize('NFC');
+  return { text, words: Array.from(text.matchAll(/[\p{L}\p{N}]+/gu), match => toWord(match[0], match.index)) };
+}
+
 const plain = (text: string) => text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|`/g, '');
 
 function textOf(block: Block): string {
@@ -27,6 +41,8 @@ function textOf(block: Block): string {
       return block.label;
     case 'heading':
       return block.title;
+    case 'compare':
+      return block.caption;
     case 'prompt':
       return block.texts.map(part => [part.note, part.text].filter(Boolean).join(' ')).join(' ');
     case 'gate':
@@ -38,112 +54,134 @@ function textOf(block: Block): string {
 
 /** Splits a post into places to search. Without its text, only the title and description are searched. */
 export function toDoc(post: KolPost, markdown = ''): Doc {
-  const { intro, sections } = parseArticle(markdown.normalize('NFC'));
-  const join = (blocks: Block[]) => blocks.map(textOf).join(' ').replace(/\s+/g, ' ').trim();
-  const isNamed = (block: Block) => block.kind === 'prompt' && Boolean(block.title);
-  const places = sections.flatMap(section => [
-    { id: section.id, title: section.title, text: join(section.blocks.filter(block => !isNamed(block))) },
-    ...section.blocks.flatMap(block => (block.kind === 'prompt' && block.title ? [{ id: block.id ?? section.id, title: block.title, text: join([block]) }] : [])),
-  ]);
-  return { post, places: [{ id: '', title: '', text: join(intro) }, ...places] };
+  const { intro, sections } = parseArticle(markdown);
+  const join = (blocks: Block[]) => toLine(blocks.map(textOf).join(' ').replace(/\s+/g, ' ').trim());
+  const places = sections.flatMap(({ id, title, blocks }) => {
+    const parts = [{ id, title, blocks: [] as Block[] }];
+    const prompts: typeof parts = [];
+    for (const block of blocks) {
+      if (block.kind === 'heading') parts.push({ id: block.id, title: block.title, blocks: [] });
+      else if (block.kind === 'prompt' && block.title) prompts.push({ id: block.id ?? id, title: block.title, blocks: [block] });
+      else parts[parts.length - 1].blocks.push(block);
+    }
+    return [...parts, ...prompts].map(part => ({ id: part.id, title: toLine(part.title), text: join(part.blocks) }));
+  });
+  return {
+    post,
+    name: toLine(post.name),
+    title: toLine(post.title),
+    description: toLine(post.description),
+    places: [{ id: '', title: toLine(''), text: join(intro) }, ...places],
+  };
 }
 
-/** Where the text has a word that starts with this one. */
-function spots(folded: string, word: string) {
-  const starts: number[] = [];
-  for (let at = folded.indexOf(word); at >= 0; at = folded.indexOf(word, at + 1)) {
-    if (at === 0 || !/[\p{L}\p{N}]/u.test(folded[at - 1])) starts.push(at);
-  }
-  return starts;
+type Way = (typed: Word, word: Word) => boolean;
+const isExact: Way = (typed, word) => word.letters === typed.letters && word.tone === typed.tone;
+
+/** Marks that were left out don't matter: "do hoa" finds "đồ hoạ". Once a tone is typed the letters are final: "đá" doesn't find "đất". */
+const startsLike: Way = (typed, word) =>
+  typed.tone
+    ? word.tone === typed.tone && word.letters.startsWith(typed.letters)
+    : [...typed.letters].every((letter, index) => letter === word.letters[index] || letter === word.bare[index]);
+
+const isLike: Way = (typed, word) => word.letters.length === typed.letters.length && startsLike(typed, word);
+
+/** Each word is looked for in the closest way that finds something: as it was typed, then without the marks left out, then as the start of a longer word. */
+function toTests(docs: Doc[], query: string): Test[] {
+  const typed = [...new Map(toLine(query).words.map(word => [word.letters + word.tone, word])).values()];
+  const words = docs.flatMap(doc => [doc.name, doc.title, doc.description, ...doc.places.flatMap(place => [place.title, place.text])]).flatMap(line => line.words);
+  // Without a single mark, "anh" can be "ảnh" as well as "anh".
+  const hasMarks = typed.some(word => word.tone || word.letters !== word.bare);
+  const ways = hasMarks ? [isExact, isLike, startsLike] : [isLike, startsLike];
+  return typed.map(one => {
+    const way = ways.find(isHit => words.some(word => isHit(one, word))) ?? startsLike;
+    return { size: one.letters.length, isHit: word => way(one, word) };
+  });
 }
 
-function strength(text: string, words: string[], fold: Fold) {
-  const folded = fold(text);
-  const each = words.map(word => {
-    const count = spots(folded, word).length;
+const isPhraseAt = ({ words }: Line, tests: Test[], at: number) => tests.length > 1 && tests.every(({ isHit }, step) => at + step < words.length && isHit(words[at + step]));
+
+function strength(line: Line, tests: Test[]) {
+  const each = tests.map(({ isHit }) => {
+    const count = line.words.filter(isHit).length;
     return count ? 1 + Math.min(count - 1, 6) * 0.1 : 0;
   });
-  const isPhrase = words.length > 1 && folded.replace(/[^\p{L}\p{N}]+/gu, ' ').includes(words.join(' '));
-  return { each, isPhrase };
+  return { each, isPhrase: line.words.some((_, at) => isPhraseAt(line, tests, at)) };
 }
 
-function mark(text: string, words: string[], fold: Fold): Piece[] {
-  const folded = fold(text);
-  const isHit = new Array<boolean>(text.length).fill(false);
-  for (const word of words) for (const at of spots(folded, word)) isHit.fill(true, at, at + word.length);
+function mark({ text, words }: Line, tests: Test[]): Piece[] {
   const pieces: Piece[] = [];
-  for (let index = 0; index < text.length; index += 1) {
-    const last = pieces[pieces.length - 1];
-    if (last && last.isMatch === isHit[index]) last.text += text[index];
-    else pieces.push({ text: text[index], isMatch: isHit[index] });
+  let from = 0;
+  const cutAt = (to: number, isMatch: boolean) => {
+    if (to > from) pieces.push({ text: text.slice(from, to), isMatch });
+    from = to;
+  };
+  for (const word of words) {
+    const size = Math.max(0, ...tests.filter(({ isHit }) => isHit(word)).map(test => test.size));
+    if (!size) continue;
+    cutAt(word.at, false);
+    cutAt(word.at + size, true);
   }
+  cutAt(text.length, false);
   return pieces;
 }
 
 const REACH = 120;
 
 /** The part of the text with the most different words close together. */
-function snippetOf(doc: Doc, words: string[], fold: Fold) {
+function snippetOf(doc: Doc, tests: Test[]) {
   let best = { score: 0, text: '', from: 0 };
-  for (const { text } of doc.places) {
-    const folded = fold(text);
-    const hits = words.flatMap((word, which) => spots(folded, word).map(at => ({ at, which }))).sort((one, two) => one.at - two.at);
+  for (const { text: line } of doc.places) {
+    const hits = line.words.flatMap((word, index) => tests.flatMap(({ isHit }, which) => (isHit(word) ? [{ at: word.at, index, which }] : [])));
     hits.forEach((hit, index) => {
       const near = hits.slice(index).filter(other => other.at < hit.at + REACH);
-      const isPhrase = words.length > 1 && folded.slice(hit.at, hit.at + words.join(' ').length) === words.join(' ');
-      const score = new Set(near.map(other => other.which)).size * 2 + (isPhrase ? 3 : 0);
-      if (score > best.score) best = { score, text, from: hit.at };
+      const score = new Set(near.map(other => other.which)).size * 2 + (isPhraseAt(line, tests, hit.index) ? 3 : 0);
+      if (score > best.score) best = { score, text: line.text, from: hit.at };
     });
   }
-  if (!best.score) return mark(doc.post.description, words, fold);
+  if (!best.score) return mark(doc.description, tests);
   const wordStart = best.from < 40 ? 0 : best.text.lastIndexOf(' ', best.from - 28) + 1;
   const wordEnd = best.text.indexOf(' ', best.from + REACH);
   const cut = best.text.slice(wordStart, wordEnd < 0 ? undefined : wordEnd);
-  return mark(`${wordStart ? '…' : ''}${cut}${wordEnd < 0 ? '' : '…'}`, words, fold);
+  return mark(toLine(`${wordStart ? '…' : ''}${cut}${wordEnd < 0 ? '' : '…'}`), tests);
 }
 
 /** Every word must be somewhere in the post. The title counts most, then headings, then the text. */
-function findWith(docs: Doc[], query: string, fold: Fold): Found[] {
-  const words = wordsIn(query, fold);
-  if (!words.length) return [];
+export function find(docs: Doc[], query: string): Found[] {
+  const tests = toTests(docs, query);
+  if (!tests.length) return [];
   const results = docs.flatMap(doc => {
-    const { post } = doc;
     const fields = [
-      { ...strength(`${post.name} ${post.title}`, words, fold), weight: 12, phrase: 15 },
-      { ...strength(post.description, words, fold), weight: 5, phrase: 8 },
+      { ...strength(doc.name, tests), weight: 12, phrase: 15 },
+      { ...strength(doc.title, tests), weight: 12, phrase: 15 },
+      { ...strength(doc.description, tests), weight: 5, phrase: 8 },
       ...doc.places.flatMap(place => [
-        { ...strength(place.title, words, fold), weight: 6, phrase: 8 },
-        { ...strength(place.text, words, fold), weight: 2, phrase: 5 },
+        { ...strength(place.title, tests), weight: 6, phrase: 8 },
+        { ...strength(place.text, tests), weight: 2, phrase: 5 },
       ]),
     ];
-    const perWord = words.map((_, which) => Math.max(...fields.map(field => field.each[which] * field.weight)));
+    const perWord = tests.map((_, which) => Math.max(...fields.map(field => field.each[which] * field.weight)));
     if (perWord.includes(0)) return [];
     const phrase = Math.max(...fields.map(field => (field.isPhrase ? field.phrase : 0)));
     const places = doc.places
       .filter(place => place.id)
       .map(place => {
-        const title = strength(place.title, words, fold);
-        const text = strength(place.text, words, fold);
-        const isAll = words.every((_, which) => title.each[which] || text.each[which]);
-        const total = words.reduce((sum, _, which) => sum + title.each[which] * 5 + text.each[which], 0);
+        const title = strength(place.title, tests);
+        const text = strength(place.text, tests);
+        const isAll = tests.every((_, which) => title.each[which] || text.each[which]);
+        const total = tests.reduce((sum, _, which) => sum + title.each[which] * 5 + text.each[which], 0);
         return { place, score: isAll ? total + (title.isPhrase ? 9 : 0) + (text.isPhrase ? 4 : 0) : 0 };
       })
       .filter(({ score }) => score > 0)
       .sort((one, two) => two.score - one.score)
       .slice(0, 3);
     return [{
-      post,
+      post: doc.post,
       score: perWord.reduce((sum, value) => sum + value, 0) + phrase,
-      title: mark(post.title, words, fold),
-      snippet: snippetOf(doc, words, fold),
-      places: places.map(({ place }) => ({ id: place.id, title: mark(place.title, words, fold) })),
+      title: mark(doc.title, tests),
+      snippet: snippetOf(doc, tests),
+      places: places.map(({ place }) => ({ id: place.id, title: mark(place.title, tests) })),
     }];
   });
   return results.sort((one, two) => two.score - one.score);
-}
-
-/** "ánh sáng" finds just that. Typed without marks, or with marks no post has ("đồ họa" for "đồ hoạ"), the marks are ignored. */
-export function find(docs: Doc[], query: string): Found[] {
-  const exact = lowercase(query.normalize('NFC')) === bare(query.normalize('NFC')) ? [] : findWith(docs, query, lowercase);
-  return exact.length ? exact : findWith(docs, query, bare);
 }

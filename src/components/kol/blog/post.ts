@@ -11,10 +11,16 @@ export type Block =
   | { kind: 'heading'; id: string; number?: string; title: string }
   | PromptBlock
   | { kind: 'code'; text: string; language: string }
+  | CompareBlock
+  | FileBlock
   | GateBlock;
 
 /** A named prompt can hold more than one text: "Con phố" has one for the code and one for the pictures. */
 export type PromptBlock = { kind: 'prompt'; id?: string; number?: string; title?: string; long: boolean; texts: PromptText[] };
+/** Two pictures of the same spot, before and after. */
+export type CompareBlock = { kind: 'compare'; before: string; after: string; caption: string };
+/** A whole file to download or copy. */
+export type FileBlock = { kind: 'file'; name: string; text: string };
 /** The email box. `preview` is public; the gift itself comes from the server. */
 export type GateBlock = { kind: 'gate'; post: string; what: string; preview: string; isPage: boolean };
 export type Section = { id: string; title: string; blocks: Block[] };
@@ -52,7 +58,7 @@ export function parseArticle(markdown: string): Article {
   const sections: Section[] = [];
   let current = intro;
   let list: { items: string[]; ordered: boolean } | null = null;
-  let fence: { language: string; lines: string[] } | null = null;
+  let fence: { marks: number; language: string; lines: string[] } | null = null;
 
   const flushList = () => {
     if (list) current.push({ kind: 'list', ...list });
@@ -85,6 +91,12 @@ export function parseArticle(markdown: string): Article {
       // "gate post-name" opens one prompt; "gate-page post-name what it opens" opens a piece of the post.
       const [name, post, ...what] = language.split(/\s+/);
       current.push({ kind: 'gate', post, what: what.join(' ') || 'prompt', preview: text, isPage: name === 'gate-page' });
+    } else if (language === 'compare') {
+      // The picture before, the picture after, then the caption.
+      const [before = '', after = '', caption = ''] = lines.map(line => line.trim()).filter(Boolean);
+      current.push({ kind: 'compare', before, after, caption });
+    } else if (language.startsWith('file ')) {
+      current.push({ kind: 'file', name: language.slice(5).trim(), text });
     } else {
       current.push({ kind: 'code', text: tidyCode(lines), language });
     }
@@ -93,14 +105,16 @@ export function parseArticle(markdown: string): Article {
 
   for (const line of markdown.split(/\r?\n/)) {
     const trimmed = line.trim();
-    if (trimmed.startsWith('```')) {
-      flushList();
-      if (fence) closeFence();
-      else fence = { language: trimmed.slice(3).trim(), lines: [] };
+    // A block ends at the same marks it started with, so a file wrapped in ```` can hold ``` blocks of its own.
+    const mark = trimmed.match(/^(`{3,})([^`]*)$/);
+    if (fence) {
+      if (mark && !mark[2] && mark[1].length >= fence.marks) closeFence();
+      else fence.lines.push(line);
       continue;
     }
-    if (fence) {
-      fence.lines.push(line);
+    if (mark) {
+      flushList();
+      fence = { marks: mark[1].length, language: mark[2].trim(), lines: [] };
       continue;
     }
     // An empty line does not end a list: some posts leave one between items.
@@ -121,7 +135,7 @@ export function parseArticle(markdown: string): Article {
     if (image) current.push({ kind: 'image', alt: image[1], src: image[2] });
     else if (button) current.push({ kind: 'button', label: button[1], href: button[2] });
     else if (trimmed.startsWith('### ')) {
-      const step = trimmed.slice(4).match(/^(\d+)\.\s+(.+)$/);
+      const step = trimmed.slice(4).match(/^(?:Bước )?(\d+)\.\s+(.+)$/);
       const name = step ? step[2] : trimmed.slice(4);
       current.push({ kind: 'heading', id: slugify(name), number: step?.[1], title: name });
     } else if (trimmed.startsWith('## ')) {
@@ -140,11 +154,10 @@ export function parseArticle(markdown: string): Article {
   return { intro, sections, minutes: Math.max(1, Math.round(words / 220)) };
 }
 
-/** "- **Repo của game:** toàn bộ code…" lines right above the email box say what the gift holds. */
+/** "- **Repo của game:** toàn bộ code…" lines above the email box say what the gift holds. */
 export function giftParts(blocks: Block[]) {
-  const gateAt = blocks.findIndex(block => block.kind === 'gate');
-  const before = blocks[gateAt - 1];
-  if (gateAt < 1 || before.kind !== 'list') return [];
+  const before = blocks.slice(0, blocks.findIndex(block => block.kind === 'gate')).reverse().find(block => block.kind === 'list');
+  if (before?.kind !== 'list') return [];
   const parts = before.items.map(item => item.match(/^\*\*(.+?):?\*\*:?\s*(.+)$/)).filter(match => match !== null);
   return parts.length === before.items.length ? parts.map(match => ({ name: match[1], text: match[2] })) : [];
 }

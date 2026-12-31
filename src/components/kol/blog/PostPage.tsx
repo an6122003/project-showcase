@@ -25,8 +25,8 @@ function Lost({ title, text }: { title: string; text: string }) {
           </div>
           <Art name="drawer" className="w-48 lg:w-80" />
         </div>
-        <ul className="mt-14 grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4">
-          {posts.map(post => (
+        <ul className="mt-14 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 lg:gap-4">
+          {posts.slice(0, 6).map(post => (
             <li key={post.slug}>
               <a href={postHref(post)} className={`group flex h-full flex-col rounded-[1.6rem] p-2 outline-none focus-visible:ring-4 focus-visible:ring-kol-blue ${post.tone}`}>
                 <span className="block aspect-[4/3] overflow-hidden rounded-[1.2rem]"><PostCover post={post} /></span>
@@ -74,8 +74,8 @@ export function PostPage({ slug }: { slug: string }) {
   if (!post) return <Shell><Lost title="Không có bài này." text="Có thể link bị thiếu chữ, hoặc bài đã đổi chỗ. Bạn tìm thử nha." /></Shell>;
   if (hasFailed) return <Shell><Lost title="Chưa tải được bài viết." text="Bạn kiểm tra mạng rồi tải lại trang nha." /></Shell>;
   if (!article) {
-    // Posts with prompt cards open on blue, so wait on blue too.
-    return <div className={`flex min-h-screen items-center justify-center ${post.cards ? 'bg-kol-blue text-white' : 'bg-white text-kol-blue'}`}><Loader aria-label="Đang tải" className="size-7 animate-spin" /></div>;
+    // Posts with a gift open on blue, so wait on blue too.
+    return <div className={`flex min-h-screen items-center justify-center ${post.hasGift ? 'bg-kol-blue text-white' : 'bg-white text-kol-blue'}`}><Loader aria-label="Đang tải" className="size-7 animate-spin" /></div>;
   }
   return (
     <Shell>

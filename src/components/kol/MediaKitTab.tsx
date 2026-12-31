@@ -125,7 +125,7 @@ function Statement({ item }: { item: (typeof creatorProof)[number] }) {
 
 function Positioning() {
   return (
-    <section className="relative -mt-9 rounded-t-[2.25rem] bg-kol-pink pb-28 pt-14 lg:rounded-t-[3rem] lg:bg-white lg:pb-20 lg:pt-20">
+    <section className="relative -mt-9 rounded-t-[2.25rem] bg-kol-pink pb-28 pt-14 lg:-mt-12 lg:rounded-t-[3rem] lg:bg-white lg:pb-20 lg:pt-20">
       <div className={PAGE}>
         <h2 className="sr-only">Định vị creator</h2>
         <p className="mb-14 max-w-[52rem] text-pretty text-[1.2rem] font-bold leading-snug tracking-[-0.01em] lg:mb-16 lg:text-[1.75rem] lg:font-extrabold lg:leading-[1.3] lg:tracking-[-0.025em]">{kolProfile.bio}</p>

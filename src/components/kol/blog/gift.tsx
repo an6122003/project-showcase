@@ -155,7 +155,7 @@ export function EmailForm({ id, label, button, look, className = '' }: { id: str
           }}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : `${id}-note`}
-          className={`min-h-13 w-full min-w-0 flex-1 rounded-full bg-white text-[1.05rem] font-semibold text-kol-ink outline-none placeholder:font-medium placeholder:text-kol-ink/60 ${isPill ? 'pl-5 pr-2 @md:pl-6' : 'px-6 @max-lg:min-h-14 @max-lg:flex-none focus:ring-4 focus:ring-kol-butter'}`}
+          className={`min-h-13 w-full min-w-0 flex-1 text-ellipsis rounded-full bg-white text-[1.05rem] font-semibold text-kol-ink outline-none placeholder:font-medium placeholder:text-kol-ink/60 ${isPill ? 'pl-5 pr-2 @md:pl-6' : 'px-6 @max-lg:min-h-14 @max-lg:flex-none focus:ring-4 focus:ring-kol-butter'}`}
         />
         <motion.button
           type="submit"

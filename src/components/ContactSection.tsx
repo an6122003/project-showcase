@@ -15,7 +15,7 @@ export function ContactSection() {
             </p>
             
             <a 
-              href="mailto:an6122003@gmail.com" 
+              href="mailto:annnguyen612@gmail.com" 
               className="inline-flex items-center gap-3 px-8 py-4 bg-black text-white text-xl font-bold border-2 border-black rounded-xl shadow-[4px_4px_0_0_#000] hover:shadow-[2px_2px_0_0_#000] hover:translate-x-[2px] hover:translate-y-[2px] transition-all group"
             >
               <Mail className="w-6 h-6 group-hover:scale-110 transition-transform" />

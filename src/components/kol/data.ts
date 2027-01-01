@@ -15,7 +15,7 @@ export const kolProfile = {
   sharing: 'Làm được gì hay, mình chia sẻ lại hết: prompt, repo, game, app. Bạn lấy về dùng luôn.',
   tagline: 'Content creator về công nghệ, AI và hành trình build sản phẩm',
   bio: 'Mình kể chuyện công nghệ theo cách dễ hiểu hơn: tool này dùng để làm gì, nó giúp cuộc sống hoặc công việc ra sao, và người trẻ có thể học gì từ AI, productivity, creator tools.',
-  email: 'an6122003@gmail.com',
+  email: 'annnguyen612@gmail.com',
 };
 
 export const socials: Array<{ label: string; handle: string; href: string; icon: Icon; tone: string }> = [

@@ -7,6 +7,9 @@ const JOIN_URL = 'https://chat.annguyen.work/list/join';
 const PRIVACY_URL = 'https://chat.annguyen.work/privacy#email';
 const CONSENT = 'Bấm nút là bạn đồng ý để An lưu email và gửi bạn prompt, bài viết mới. Muốn ngừng thì nhắn @anndaynee.';
 const WRONG_EMAIL = 'Email chưa đúng. Bạn kiểm tra lại nha.';
+const WRONG_GMAIL = 'Hình như bạn gõ nhầm đuôi email. Đúng là @gmail.com nha.';
+// gmail.con, gmail.co, gmil.com…: mail sent there never reaches the visitor.
+const GMAIL_TYPO = /@(?:gmail\.(?!com$).*|(?:gmil|gmal|gmai|gamil|gmial|gnail|gmaill)\.com)$/i;
 const NOT_SENT = 'Chưa gửi được. Bạn thử lại sau ít phút nha.';
 
 type Saved = { email: string; text: string };
@@ -124,6 +127,10 @@ export function EmailForm({ id, label, button, look, className = '' }: { id: str
     const clean = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean)) {
       fail(WRONG_EMAIL);
+      return;
+    }
+    if (GMAIL_TYPO.test(clean)) {
+      fail(WRONG_GMAIL);
       return;
     }
     setError('');

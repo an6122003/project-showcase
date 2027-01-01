@@ -301,7 +301,7 @@ export function HeroSection({ onShowProductWork }: { onShowProductWork: () => vo
               <a href="https://www.youtube.com/@anndaynee" target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors"><Youtube size={24} /></a>
               <a href="https://www.facebook.com/anmamxanhbaby/" target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors"><Facebook size={24} /></a>
               <a href="https://www.tiktok.com/@anndaynee" target="_blank" rel="noopener noreferrer" className="hover:text-black transition-colors"><TikTokIcon className="w-6 h-6" /></a>
-              <a href="mailto:an6122003@gmail.com" className="hover:text-black transition-colors"><Mail size={24} /></a>
+              <a href="mailto:annnguyen612@gmail.com" className="hover:text-black transition-colors"><Mail size={24} /></a>
             </div>
           </div>
         </div>

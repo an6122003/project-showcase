@@ -1,10 +1,10 @@
 import React, { useRef } from 'react';
 import { motion, useInView, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { Contact } from './Contact';
-import { channels, collaborationPackages, creatorProof, kolProfile } from './data';
+import { channels, totalFollowers } from '../channels';
+import { collaborationPackages, creatorProof, kolProfile } from './data';
 import { CountUp, EASE_OUT, Reveal, StretchHeading } from './motion';
 
-const totalFollowers = channels.reduce((sum, channel) => sum + channel.followers, 0);
 const largestChannel = Math.max(...channels.map(channel => channel.followers));
 const TONES = ['bg-kol-butter', 'bg-kol-pink', 'bg-kol-mint', 'bg-kol-lilac', 'bg-kol-sky'];
 const PAGE = 'mx-auto max-w-[90rem] px-5 [container-type:inline-size] lg:px-12';

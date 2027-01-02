@@ -83,15 +83,6 @@ export const work = {
   },
 };
 
-/** Read from the public profiles on 2027-01-02. Largest first: the page draws them in this order. */
-export const channels: Array<{ platform: string; account: string; followers: number; highlight: string; icon: Icon }> = [
-  { platform: 'TikTok', account: '@anndaynee', followers: 4959, highlight: '66.700 lượt thích', icon: TikTokIcon },
-  { platform: 'YouTube', account: '@anndaynee', followers: 4260, highlight: '89 video', icon: Youtube },
-  { platform: 'Facebook Page', account: 'An À Ha', followers: 2123, highlight: 'Trang chính', icon: Facebook },
-  { platform: 'Instagram', account: '@anndaynee', followers: 1952, highlight: '80 bài đăng', icon: Instagram },
-  { platform: 'Facebook', account: 'anmamxanhbaby', followers: 1141, highlight: 'Personal brand', icon: Facebook },
-];
-
 export const creatorProof = [
   {
     label: 'Góc nội dung',

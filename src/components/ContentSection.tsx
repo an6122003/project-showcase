@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Container } from './ui';
 import { Play, Youtube, ExternalLink, Linkedin, Facebook } from 'lucide-react';
+import { channels, channelsReadOn, totalFollowers } from './channels';
 
 const TikTokIcon = ({ className }: { className?: string }) => (
   <svg 
@@ -121,11 +122,51 @@ const YouTubeEmbed = () => (
   </div>
 );
 
+const channelColors: Record<string, string> = {
+  TikTok: 'text-pink-600',
+  YouTube: 'text-red-600',
+  Instagram: 'text-fuchsia-600',
+  Facebook: 'text-indigo-600',
+  'Facebook Page': 'text-indigo-600',
+};
+
+/** What the channels add up to, then each one as a link: a list on phones, one row on wide screens. */
+const Followers = () => (
+  <div className="mb-12 overflow-hidden rounded-xl border-2 border-black bg-white shadow-[4px_4px_0_0_#000] sm:grid sm:grid-cols-[2fr_3fr] lg:mb-20 lg:grid-cols-[13rem_1fr] xl:grid-cols-[17rem_1fr]">
+    <div className="flex flex-col justify-between gap-5 border-b-2 border-black bg-yellow-100 p-5 sm:border-b-0 sm:border-r-2 xl:p-6">
+      <div>
+        <p className="text-5xl font-bold leading-none tracking-tight xl:text-6xl">{totalFollowers.toLocaleString('en-US')}</p>
+        <p className="mt-3 font-bold leading-snug">followers across {channels.length} channels</p>
+      </div>
+      <p className="text-sm text-gray-700">
+        As of <time dateTime={channelsReadOn}>{new Date(channelsReadOn).toLocaleDateString('en-US', { dateStyle: 'medium', timeZone: 'UTC' })}</time>
+      </p>
+    </div>
+    <ul className="divide-y-2 divide-black lg:grid lg:grid-cols-5 lg:divide-x-2 lg:divide-y-0">
+      {channels.map(({ platform, account, followers, href, icon: Icon }) => (
+        <li key={platform}>
+          <a href={href} target="_blank" rel="noopener noreferrer" className="group flex h-full items-center gap-4 px-5 py-4 outline-none transition-colors hover:bg-gray-100 focus-visible:bg-gray-100 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-black lg:flex-col lg:items-start lg:px-4 lg:py-5 xl:px-5 xl:py-6">
+            <Icon className={`h-6 w-6 shrink-0 ${channelColors[platform]}`} />
+            <span className="min-w-0 lg:order-3">
+              <span className="block whitespace-nowrap font-bold leading-tight group-hover:underline underline-offset-4 decoration-2 lg:text-[0.925rem] xl:text-base">{platform}</span>
+              <span className="mt-1 block truncate text-sm text-brand-subtext">{account}</span>
+            </span>
+            <span className="ml-auto text-2xl font-bold leading-none tracking-tight lg:order-2 lg:ml-0 lg:mt-auto xl:text-3xl">
+              {followers.toLocaleString('en-US')}
+              <span className="sr-only"> followers</span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
 export function ContentSection() {
   return (
     <section className="py-24 bg-brand-bg border-y-2 border-brand-border" id="social">
       <Container>
-        <div className="mb-12 lg:mb-20">
+        <div className="mb-10 lg:mb-12">
           <h2 className="text-4xl md:text-6xl font-bold mb-6 group cursor-default leading-tight">
             <span className="block text-black transition-all duration-300 group-hover:text-gray-800">Building by day.</span>
             <span className="block text-gray-400 transition-all duration-500 group-hover:text-purple-600 group-hover:italic group-hover:drop-shadow-[0_0_12px_rgba(147,53,253,0.4)]">
@@ -136,6 +177,8 @@ export function ContentSection() {
           <p className="text-brand-subtext max-w-2xl text-lg">Most of my time is spent as an engineer and PM building products that scale. But I've always been obsessed with the story behind the tech. I use these platforms to share my experiences and deep dive into everything from AI updates to hardware. This is basically my personal log of what I'm learning and building.</p>
         </div>
         
+        <Followers />
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pb-8">
           <LinkedInEmbed />
           <FacebookEmbed />

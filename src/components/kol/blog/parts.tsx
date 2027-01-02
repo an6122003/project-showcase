@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, Copy, Download, Lock, MoveHorizontal, Play } from 'lucide-react';
+import { ArrowUpRight, Check, Download, Lock, MoveHorizontal, Play } from 'lucide-react';
 import { animate, motion, useInView, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from 'motion/react';
 import sizes from 'virtual:picture-sizes';
 import { featuredLinks, resolveAsset } from '../data';
 import { ACCENT_CLIP, EASE_OUT, Reveal } from '../motion';
 import { PostCover } from '../PostCover';
 import { postHref, posts, type Crop, type KolPost } from '../posts';
+import { copyText, CopyButton, goTo, useReading } from '../tools';
 import { keepNames, type Block, type CompareBlock, type FileBlock, type GateBlock, type PromptBlock } from './post';
+
+export { copyText, CopyButton, goTo, useReading };
 
 export const TONES = ['bg-kol-sky', 'bg-kol-pink', 'bg-kol-mint', 'bg-kol-butter', 'bg-kol-lilac'];
 /** Section titles of a post. */
@@ -17,10 +20,6 @@ export const SPOT = 'scroll-mt-24 lg:scroll-mt-28';
 const isExternal = (href: string) => /^https?:\/\//.test(href);
 const linkTo = (href: string) => (isExternal(href) || href.startsWith('#') ? href : resolveAsset(href));
 const outside = (href: string) => (isExternal(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {});
-
-export function goTo(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
-}
 
 /** Text with links, bold and code. A bare address becomes a link too. */
 export function Inline({ text }: { text: string }) {
@@ -40,43 +39,6 @@ export function Inline({ text }: { text: string }) {
         return part;
       })}
     </>
-  );
-}
-
-export async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    // Browsers inside Instagram and TikTok can block the clipboard API.
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    document.execCommand('copy');
-    area.remove();
-  }
-}
-
-export function CopyButton({ text, label = 'Chép prompt', className = 'bg-kol-blue text-white hover:bg-kol-blue-deep' }: { text: string; label?: string; className?: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    await copyText(text);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
-  };
-  return (
-    <motion.button
-      type="button"
-      onClick={copy}
-      whileTap={{ scale: 0.94 }}
-      transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-      className={`inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[0.95rem] font-bold outline-none transition-colors duration-300 focus-visible:ring-4 focus-visible:ring-kol-ink ${copied ? 'bg-kol-ink text-white' : className}`}
-    >
-      {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-      <span aria-live="polite">{copied ? 'Đã chép' : label}</span>
-    </motion.button>
   );
 }
 
@@ -398,33 +360,6 @@ export function Blocks({ blocks, post, firstTone = 0 }: { blocks: Block[]; post:
 
 /** The email box lives in the gift design. Anywhere else only its public preview shows. */
 const gateNote = (block: GateBlock) => <p className={`my-6 whitespace-pre-wrap rounded-[1.75rem] bg-kol-lilac p-6 font-medium ${TEXT}`}>{block.preview}</p>;
-
-/** Which section is being read (-1 before the first). */
-export function useReading(ids: string[]) {
-  const [active, setActive] = useState(-1);
-  const key = ids.join('|');
-  useEffect(() => {
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const line = window.innerHeight * 0.45;
-      const tops = key.split('|').map(id => document.getElementById(id)?.getBoundingClientRect().top ?? Infinity);
-      setActive(tops.filter(top => top <= line).length - 1);
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(measure);
-    };
-    measure();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, [key]);
-  return active;
-}
 
 /** What to read next, and the community. The same end for every post. */
 export function Ending({ post }: { post: KolPost }) {

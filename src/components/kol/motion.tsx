@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import '@fontsource-variable/archivo/wdth.css';
-import { AnimatePresence, animate, motion, useInView, useMotionTemplate, useReducedMotion, useScroll, useSpring, useTransform, useMotionValueEvent } from 'motion/react';
+import { AnimatePresence, animate, motion, useInView, useMotionTemplate, useReducedMotion, useScroll, useSpring, useTransform, useMotionValueEvent, type MotionValue } from 'motion/react';
 
 export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 export const EASE_IN_OUT = [0.76, 0, 0.24, 1] as const;
@@ -70,9 +70,29 @@ export function StretchHeading({ lines, className = '' }: { lines: string[]; cla
   );
 }
 
-const formatter = new Intl.NumberFormat('vi-VN', { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
+function Word({ word, range, progress }: { word: string; range: [number, number]; progress: MotionValue<number> }) {
+  const opacity = useTransform(progress, range, [0.16, 1]);
+  return <motion.span style={{ opacity }}>{word} </motion.span>;
+}
 
-export function CountUp({ value, duration = 1.6 }: { value: number; duration?: number }) {
+/** A sentence whose words light up one by one as it scrolls into place. */
+export function LitWords({ text, className }: { text: string; className?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.95', 'start 0.6'] });
+  const words = text.split(' ');
+  return (
+    <p ref={ref} className={className}>
+      {reduced ? text : words.map((word, index) => <Word key={`${word}-${index}`} word={word} progress={scrollYProgress} range={[index / words.length, (index + 1) / words.length]} />)}
+    </p>
+  );
+}
+
+const formats: Record<string, Intl.NumberFormat> = {};
+/** 14505 as "14.505", or "14,505" on the English pages. */
+export const formatNumber = (value: number, locale = 'vi-VN') => (formats[locale] ??= new Intl.NumberFormat(locale, { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions)).format(value);
+
+export function CountUp({ value, duration = 1.6, locale }: { value: number; duration?: number; locale?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, margin: '0px 0px -8% 0px' });
   const reduced = useReducedMotion();
@@ -90,8 +110,8 @@ export function CountUp({ value, duration = 1.6 }: { value: number; duration?: n
 
   return (
     <span ref={ref} className="tabular-nums">
-      <span aria-hidden="true">{formatter.format(shown)}</span>
-      <span className="sr-only">{formatter.format(value)}</span>
+      <span aria-hidden="true">{formatNumber(shown, locale)}</span>
+      <span className="sr-only">{formatNumber(value, locale)}</span>
     </span>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Art, FloatingArt, hasArt, type ArtName } from './Art';
@@ -8,6 +8,7 @@ import { featuredLinks, resolveAsset, work } from './data';
 import { EASE_OUT, Reveal, StretchHeading } from './motion';
 import { PostCover } from './PostCover';
 import { postHref, posts, type KolPost } from './posts';
+import { SlantPanels } from './SlantPanels';
 import { useWide } from './useWide';
 
 const newTab = { target: '_blank', rel: 'noopener noreferrer' } as const;
@@ -171,33 +172,16 @@ function FeaturedLinks() {
   );
 }
 
-/**
- * Phones: one card under another. Wide screens: three slanted panels side by side; the one you point at, tap or
- * reach with the keyboard opens and pushes the others aside.
- */
+/** What An does, as slanted panels. Each one shows a page that proves it. */
 function Services() {
-  const [active, setActive] = useState(0);
   const isWide = useWide();
-  const count = work.services.length;
   return (
-    <ul className="mt-9 space-y-3.5 [--slant:4.5rem] lg:mt-14 xl:[--slant:6rem] lg:flex lg:h-[30rem] lg:space-y-0 lg:overflow-hidden lg:rounded-[2.75rem]">
-      {work.services.map((service, index) => {
-        const isActive = index === active;
+    <SlantPanels items={work.services}>
+      {(service, { index, isActive, shown }) => {
         const { example } = service;
         const name = 'block text-balance text-[1.85rem] font-extrabold leading-[1.02] tracking-[-0.035em] lg:text-[1.6rem] xl:text-[2.1rem]';
-        // Straight on the outside, slanted where two panels meet.
-        const left = index ? 'var(--slant)' : '0px';
-        const right = index < count - 1 ? 'calc(100% - var(--slant))' : '100%';
-        const shown = `transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)] ${isActive ? 'lg:duration-700 lg:delay-200' : 'lg:invisible lg:translate-y-6 lg:opacity-0 lg:duration-200'}`;
         return (
-          <li
-            key={service.name}
-            onPointerEnter={event => event.pointerType === 'mouse' && setActive(index)}
-            onFocus={() => setActive(index)}
-            onClick={() => setActive(index)}
-            style={{ '--panel': `polygon(0 0, ${right} 0, 100% 100%, ${left} 100%)`, '--grow': isActive ? 2.4 : 1 } as React.CSSProperties}
-            className={`relative text-kol-ink max-lg:overflow-hidden max-lg:rounded-[2rem] max-lg:p-6 lg:min-w-0 lg:[flex:var(--grow)_1_0%] lg:transition-[flex-grow] lg:duration-700 lg:ease-[cubic-bezier(0.22,1,0.36,1)] lg:[clip-path:var(--panel)] ${index ? 'lg:-ml-[calc(var(--slant)-0.7rem)]' : ''} ${service.tone}`}
-          >
+          <>
             <div className={`relative z-10 lg:absolute lg:top-8 ${index ? 'lg:left-9 xl:left-11' : 'lg:left-6 xl:left-8'}`}>
               <h3 className={hasArt(service.art) ? 'max-lg:min-h-24 max-lg:max-w-[11rem]' : ''}>
                 {isWide ? <button type="button" aria-expanded={isActive} className={`${name} w-[9rem] rounded-lg text-left xl:w-[11.5rem] outline-none focus-visible:ring-4 focus-visible:ring-kol-blue`}>{service.name}</button> : <span className={name}>{service.name}</span>}
@@ -220,10 +204,10 @@ function Services() {
               </span>
             </a>
             <Art name={service.art} className="pointer-events-none absolute right-4 top-4 !h-26 !w-auto lg:hidden" />
-          </li>
+          </>
         );
-      })}
-    </ul>
+      }}
+    </SlantPanels>
   );
 }
 

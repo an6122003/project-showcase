@@ -44,15 +44,16 @@ jobs:
         working-directory: _proposal-source
         run: npm ci
 
-      - name: Build proposal at /proposal
+      - name: Build the older proposal files at /proposal
         working-directory: _proposal-source
         run: npm run export:pages
         env:
           NEXT_PUBLIC_BASE_PATH: /proposal
 
-      - name: Add proposal to the custom-domain site
+      # The proposal itself is built above, from src/components/proposal. Its old files (design system, downloads) stay online.
+      - name: Add the older proposal files to the custom-domain site
         run: |
-          mkdir -p dist/proposal
+          rm _proposal-source/out/index.html
           cp -R _proposal-source/out/. dist/proposal/
 
       - name: Checkout Saigon Drive game

@@ -48,7 +48,7 @@ function Row({ found, isActive, onShow }: { found: Found; isActive: boolean; onS
   const { post } = found;
   const outside = post.href ? { target: '_blank', rel: 'noopener noreferrer' } : {};
   return (
-    <li onPointerEnter={onShow} onFocus={onShow} className={`relative rounded-[1.6rem] transition-colors duration-300 ${isActive ? 'lg:bg-kol-mist' : ''}`}>
+    <li onPointerMove={onShow} onFocus={onShow} className={`relative rounded-[1.6rem] transition-colors duration-300 ${isActive ? 'lg:bg-kol-mist' : ''}`}>
       <a href={postHref(post)} {...outside} data-result className="group flex gap-4 rounded-[1.6rem] py-3 outline-none focus-visible:ring-4 focus-visible:ring-kol-blue lg:gap-5 lg:p-3">
         <span className="block aspect-square w-22 shrink-0 self-start overflow-hidden rounded-[1.1rem] lg:aspect-[4/3] lg:w-32">
           <PostCover post={post} />
@@ -201,7 +201,7 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
           const link = (event.target as Element).closest('a');
           if (link && !link.target && link.pathname === window.location.pathname) hide();
         }}
-        className="kol-search fixed inset-0 m-0 size-full max-h-none max-w-none overflow-hidden bg-transparent text-kol-ink"
+        className="kol-panel fixed inset-0 m-0 size-full max-h-none max-w-none overflow-hidden bg-transparent text-kol-ink"
       >
         <motion.div
           className="flex size-full flex-col bg-kol-blue"

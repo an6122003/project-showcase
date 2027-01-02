@@ -3,7 +3,9 @@ import { Briefcase, Trophy, Code, Linkedin, Globe } from 'lucide-react';
 
 export function PresentationSlide() {
   return (
-    <div className="w-[1280px] h-[720px] bg-[#fdfaf5] flex flex-col p-12 relative overflow-hidden font-sans border-4 border-black shadow-[8px_8px_0_0_#000]">
+    <div className="w-[1280px] h-[720px] bg-[#fdfaf5] flex flex-col p-12 relative overflow-hidden font-sans text-[#111] border-4 border-black shadow-[8px_8px_0_0_#000]">
+      {/* Only this slide uses Inter. */}
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" precedence="default" />
       {/* Top Header */}
       <div className="flex justify-between items-center w-full mb-8">
         <h1 className="text-4xl font-bold text-[#e84f35]">About Myself</h1>

@@ -1,43 +1,10 @@
-import React, { useRef } from 'react';
-import { motion, useInView, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
-import { Contact } from './Contact';
+import React from 'react';
 import { channels, totalFollowers } from '../channels';
+import { ChannelBars, ChannelColumns } from './Channels';
+import { Contact } from './Contact';
 import { collaborationPackages, creatorProof, kolProfile } from './data';
-import { CountUp, EASE_OUT, Reveal, StretchHeading } from './motion';
-
-const largestChannel = Math.max(...channels.map(channel => channel.followers));
-const TONES = ['bg-kol-butter', 'bg-kol-pink', 'bg-kol-mint', 'bg-kol-lilac', 'bg-kol-sky'];
-const PAGE = 'mx-auto max-w-[90rem] px-5 [container-type:inline-size] lg:px-12';
-
-/** Wide screens: the channels stand up as columns, as tall as their follower counts. */
-function Columns() {
-  const ref = useRef<HTMLUListElement>(null);
-  const inView = useInView(ref, { once: true });
-  return (
-    <ul ref={ref} className="hidden grid-cols-5 gap-2.5 lg:grid xl:gap-4">
-      {channels.map((channel, index) => {
-        const Icon = channel.icon;
-        return (
-          <li key={channel.platform} className="flex h-[29rem] flex-col justify-end">
-            <motion.div className="pb-4 pl-1" initial={{ opacity: 0, y: 40 }} animate={inView ? { opacity: 1, y: 0 } : undefined} transition={{ duration: 1, delay: 0.25 + index * 0.1, ease: EASE_OUT }}>
-              <Icon className="size-6" />
-              <p className="mt-3 text-[1.85rem] font-extrabold leading-none tracking-[-0.045em] xl:text-[2.2rem]"><CountUp value={channel.followers} duration={1.2 + index * 0.1} /></p>
-              <p className="mt-2 text-[1rem] font-bold leading-tight tracking-[-0.02em] xl:text-[1.05rem]">{channel.platform}</p>
-              <p className="text-[0.95rem] leading-snug">{channel.highlight}</p>
-            </motion.div>
-            <motion.div
-              className={`shrink-0 origin-bottom rounded-t-[1.6rem] ${TONES[index % TONES.length]}`}
-              style={{ height: `${(channel.followers / largestChannel) * 18.5}rem` }}
-              initial={{ scaleY: 0 }}
-              animate={inView ? { scaleY: 1 } : undefined}
-              transition={{ duration: 1.2, delay: 0.15 + index * 0.1, ease: EASE_OUT }}
-            />
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
+import { PAGE } from './Frame';
+import { CountUp, LitWords, Reveal, StretchHeading } from './motion';
 
 function Overview() {
   return (
@@ -51,7 +18,7 @@ function Overview() {
           </p>
           <p className="mt-6 text-balance text-2xl font-bold leading-tight tracking-[-0.02em] lg:text-[1.5rem]">Tổng follower trên {channels.length} kênh duy trì</p>
         </div>
-        <Columns />
+        <ChannelColumns />
       </div>
     </header>
   );
@@ -62,62 +29,16 @@ function Channels() {
   return (
     <section className="relative -mt-9 rounded-t-[2.25rem] bg-white px-5 pb-24 pt-12 [container-type:inline-size] lg:hidden">
       <StretchHeading lines={['Chỉ số', 'từng kênh']} />
-      <ul className="mt-10 space-y-9">
-        {channels.map((channel, index) => {
-          const Icon = channel.icon;
-          return (
-            <li key={channel.platform}>
-              <div className="flex items-end justify-between gap-4">
-                <div className="flex min-w-0 items-center gap-3">
-                  <Icon className="size-6 shrink-0 text-kol-blue" />
-                  <div className="min-w-0">
-                    <p className="text-lg font-bold leading-tight">{channel.platform}</p>
-                    <p className="truncate text-sm text-kol-ink/75">{channel.account}</p>
-                  </div>
-                </div>
-                <p className="text-[2.6rem] font-extrabold leading-[0.85] tracking-[-0.045em]">
-                  <CountUp value={channel.followers} duration={1.2 + index * 0.1} />
-                </p>
-              </div>
-              <div className="mt-4 h-3 overflow-hidden rounded-full bg-kol-sky">
-                <motion.div
-                  className="h-full origin-left rounded-full bg-kol-blue"
-                  style={{ width: `${(channel.followers / largestChannel) * 100}%` }}
-                  initial={{ scaleX: 0 }}
-                  whileInView={{ scaleX: 1 }}
-                  viewport={{ once: true, margin: '0px 0px -8% 0px' }}
-                  transition={{ duration: 1.3, delay: 0.1, ease: EASE_OUT }}
-                />
-              </div>
-              <p className="mt-2.5 text-sm text-kol-ink/75">{channel.highlight}</p>
-            </li>
-          );
-        })}
-      </ul>
+      <ChannelBars className="mt-10" />
     </section>
   );
 }
 
-function Word({ word, range, progress }: { word: string; range: [number, number]; progress: MotionValue<number> }) {
-  const opacity = useTransform(progress, range, [0.16, 1]);
-  return <motion.span style={{ opacity }}>{word} </motion.span>;
-}
-
 function Statement({ item }: { item: (typeof creatorProof)[number] }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.95', 'start 0.6'] });
-  const words = item.value.split(' ');
   return (
-    <div ref={ref} className="lg:grid lg:grid-cols-[13rem_minmax(0,6fr)_minmax(0,5fr)] lg:items-baseline lg:gap-12 lg:border-t-2 lg:border-kol-ink/10 lg:py-10">
+    <div className="lg:grid lg:grid-cols-[13rem_minmax(0,6fr)_minmax(0,5fr)] lg:items-baseline lg:gap-12 lg:border-t-2 lg:border-kol-ink/10 lg:py-10">
       <h3 className="text-base font-bold text-kol-blue-deep lg:text-[1.05rem]">{item.label}</h3>
-      <p className="mt-2 text-balance text-[clamp(2.2rem,10.2cqw,3.5rem)] font-extrabold leading-[1.02] tracking-[-0.035em] lg:mt-0 lg:text-[2.6rem]">
-        {reduced
-          ? item.value
-          : words.map((word, index) => (
-              <Word key={`${word}-${index}`} word={word} progress={scrollYProgress} range={[index / words.length, (index + 1) / words.length]} />
-            ))}
-      </p>
+      <LitWords text={item.value} className="mt-2 text-balance text-[clamp(2.2rem,10.2cqw,3.5rem)] font-extrabold leading-[1.02] tracking-[-0.035em] lg:mt-0 lg:text-[2.6rem]" />
       <p className="mt-4 max-w-[32rem] text-pretty text-[1.05rem] leading-relaxed text-kol-ink/80 lg:mt-0">{item.detail}</p>
     </div>
   );

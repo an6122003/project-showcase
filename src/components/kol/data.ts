@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { Facebook, Instagram, Youtube } from 'lucide-react';
-import { TikTokIcon } from '../PixelIcons';
+import { TikTokIcon } from '../TikTokIcon';
 
 type Icon = ComponentType<{ className?: string }>;
 

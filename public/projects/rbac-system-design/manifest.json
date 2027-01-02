@@ -2,5 +2,9 @@
   "files": [
     "round2/ONEZ_R2_RBAC2023.bin",
     "round3/ONEZ_R3_RBAC2023.bin"
+  ],
+  "names": [
+    "Round 2",
+    "Round 3"
   ]
 }

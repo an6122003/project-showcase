@@ -2,12 +2,8 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-brand-bg: #FCFBFA;
-  --color-brand-border: #EAEAEA;
-  --color-brand-text: #111111;
-  --color-brand-subtext: #666666;
 
-  /* KOL pages: blue and white lead, pastels carry the colour */
+  /* Blue and white lead, pastels carry the colour. */
   --font-kol: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
   --color-kol-blue: #2A62FF;
   --color-kol-blue-deep: #1B45D0;
@@ -25,8 +21,8 @@
     scroll-behavior: smooth;
   }
   body {
-    background-color: var(--color-brand-bg);
-    color: var(--color-brand-text);
+    background-color: #fff;
+    color: var(--color-kol-ink);
   }
   /* Archivo sets its spaces tight, and buttons don't inherit word spacing. */
   .font-kol :where(h1, h2, h3, p, button) {
@@ -38,30 +34,19 @@
     overflow: hidden;
     padding-right: var(--gap);
   }
-  /* The search panel stays visible while it wipes away. */
-  .kol-search {
+  /* A panel stays visible while it wipes away. */
+  .kol-panel {
     transition: display 0.35s allow-discrete, overlay 0.35s allow-discrete;
   }
-  .kol-search:not([open]) {
+  .kol-panel:not([open]) {
     pointer-events: none;
   }
 }
 
 @layer utilities {
-  @keyframes marquee {
-    0% {
-      transform: translateX(0%);
+  @keyframes loading {
+    to {
+      transform: translateX(200%);
     }
-    100% {
-      transform: translateX(-50%);
-    }
-  }
-
-  .animate-marquee {
-    animation: marquee 45s linear infinite;
-  }
-  
-  .animate-marquee:hover {
-    animation-play-state: paused;
   }
 }

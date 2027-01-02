@@ -5,6 +5,7 @@ import fs from 'fs';
 import { imageSize } from 'image-size';
 import { defineConfig, Plugin } from 'vite';
 import { kolPage, posts } from './src/components/kol/posts';
+import { homePage, proposalPage } from './src/pages';
 
 /**
  * Vite plugin to serve PDF files from a dedicated /api/asset/ endpoint.
@@ -84,8 +85,9 @@ function servePdfs(): Plugin {
 }
 
 /**
- * The width and height of every picture of the posts and the decoration, as `virtual:picture-sizes`. The pages use them
- * to keep a picture's space free while it loads. Restart the dev server after adding a picture.
+ * The width and height of every picture of the posts, the decoration and An's cut-out photos, as
+ * `virtual:picture-sizes`. The pages use them to keep a picture's space free while it loads. Restart the dev server
+ * after adding a picture.
  */
 function pictureSizes(): Plugin {
   const name = 'virtual:picture-sizes';
@@ -94,7 +96,7 @@ function pictureSizes(): Plugin {
     resolveId: id => (id === name ? `\0${name}` : undefined),
     load(id) {
       if (id !== `\0${name}`) return;
-      const sizes = ['art', 'series'].flatMap(folder => {
+      const sizes = ['an', 'art', 'series'].flatMap(folder => {
         const files = fs.readdirSync(path.join(__dirname, 'public/kol', folder), { recursive: true, encoding: 'utf8' });
         return files.filter(file => /\.(webp|jpg|png)$/.test(file)).map(file => {
           const { width, height } = imageSize(fs.readFileSync(path.join(__dirname, 'public/kol', folder, file)));
@@ -108,72 +110,89 @@ function pictureSizes(): Plugin {
 
 const SITE = 'https://annguyen.work';
 
+type Page = {
+  path: string;
+  /** The HTML file it is made from. */
+  start: 'index.html' | 'proposal.html' | 'kol.html';
+  type?: 'article';
+  title: string;
+  description: string;
+  /** The preview picture, 1200 by 630. */
+  share?: string;
+  /** What the first screen needs, so the browser fetches it right away. */
+  early: string[];
+};
+
 /**
- * Every KOL page gets a real HTML file with its own title and preview picture. Without it GitHub Pages answers 404
- * first, and chat apps show no preview. `early` is what the first screen needs, so the browser fetches it right away.
+ * Every page gets a real HTML file with its own title and preview picture. Without it GitHub Pages answers 404 first,
+ * and chat apps show no preview.
  */
-const kolPages = [
-  { path: 'kol', type: 'website', title: kolPage.title, description: kolPage.description, image: kolPage.share, early: [kolPage.portrait] },
-  ...posts.filter(post => post.text).map(post => ({
-    path: `kol/series/${post.slug}`,
+const pages: Page[] = [
+  { path: '', start: 'index.html', ...homePage },
+  { path: 'proposal/', start: 'proposal.html', ...proposalPage },
+  { path: 'kol/', start: 'kol.html', title: kolPage.title, description: kolPage.description, share: kolPage.share, early: [kolPage.portrait] },
+  ...posts.filter(post => post.text).map((post): Page => ({
+    path: `kol/series/${post.slug}/`,
+    start: 'kol.html',
     type: 'article',
     title: `${post.title} | An À Ha`,
     description: post.description,
-    image: post.share ?? post.cover,
+    share: post.share ?? post.cover,
     early: [post.text!, ...(post.early ?? (post.cover ? [post.cover] : []))],
   })),
 ];
 
 const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-function writeKolPages(): Plugin {
+function writePages(): Plugin {
   let outDir: string;
   return {
-    name: 'write-kol-pages',
+    name: 'write-pages',
     apply: 'build',
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
     },
     closeBundle() {
-      const template = path.join(outDir, 'kol.html');
-      const html = fs.readFileSync(template, 'utf8').replace(/<!--.*?-->\n/s, '');
+      const starts = Object.fromEntries([...new Set(pages.map(page => page.start))].map(file => [file, fs.readFileSync(path.join(outDir, file), 'utf8').replace(/<!--.*?-->\n/s, '')]));
       const fonts = fs.readdirSync(path.join(outDir, 'assets')).filter(name => /^archivo-(latin|vietnamese)-wdth-normal.*\.woff2$/.test(name));
-      for (const page of kolPages) {
-        if (!page.image || !fs.existsSync(path.join(outDir, page.image))) throw new Error(`No preview picture for ${page.path}: ${page.image}`);
+      for (const page of pages) {
+        if (!page.share || !fs.existsSync(path.join(outDir, page.share))) throw new Error(`No preview picture for /${page.path}: ${page.share}`);
+        const start = starts[page.start];
         const title = escapeHtml(page.title);
         const description = escapeHtml(page.description);
+        const needed = start.includes('<html lang="vi">') ? fonts : fonts.filter(name => name.includes('latin'));
         const tags = [
           `<meta name="description" content="${description}" />`,
           ...[
-            ['og:type', page.type],
-            ['og:url', `${SITE}/${page.path}/`],
+            ['og:type', page.type ?? 'website'],
+            ['og:url', `${SITE}/${page.path}`],
             ['og:title', title],
             ['og:description', description],
-            ['og:image', `${SITE}${page.image}`],
+            ['og:image', `${SITE}${page.share}`],
             ['og:image:width', '1200'],
             ['og:image:height', '630'],
           ].map(([property, content]) => `<meta property="${property}" content="${content}" />`),
           '<meta name="twitter:card" content="summary_large_image" />',
-          ...fonts.map(name => `<link rel="preload" as="font" type="font/woff2" href="/assets/${name}" crossorigin />`),
+          ...needed.map(name => `<link rel="preload" as="font" type="font/woff2" href="/assets/${name}" crossorigin />`),
           ...page.early.map(file => (file.endsWith('.md') ? `<link rel="preload" as="fetch" href="${file}" crossorigin />` : `<link rel="preload" as="image" type="image/${path.extname(file).slice(1).replace('jpg', 'jpeg')}" href="${file}" />`)),
         ];
-        const pageHtml = html
+        const html = start
           .replace(/<title>.*?<\/title>/s, () => `<title>${title}</title>`)
           .replace('</head>', () => `  ${tags.join('\n    ')}\n  </head>`);
         fs.mkdirSync(path.join(outDir, page.path), { recursive: true });
-        fs.writeFileSync(path.join(outDir, page.path, 'index.html'), pageHtml);
+        fs.writeFileSync(path.join(outDir, page.path, 'index.html'), html);
       }
-      // Only a template: left in place, GitHub Pages could serve it for /kol.
-      fs.rmSync(template);
+      // Only starts: left in place, GitHub Pages could serve them for /kol and /proposal.
+      for (const file of ['kol.html', 'proposal.html']) fs.rmSync(path.join(outDir, file));
     },
   };
 }
 
 export default defineConfig({
   base: '/',
-  plugins: [servePdfs(), pictureSizes(), react(), tailwindcss(), writeKolPages()],
+  plugins: [servePdfs(), pictureSizes(), react(), tailwindcss(), writePages()],
   build: {
-    rollupOptions: { input: ['index.html', 'kol.html'] },
+    rollupOptions: { input: ['index.html', 'kol.html', 'proposal.html'] },
   },
   resolve: {
     alias: {

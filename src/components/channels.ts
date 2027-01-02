@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { Facebook, Instagram, Youtube } from 'lucide-react';
-import { TikTokIcon } from './PixelIcons';
+import { TikTokIcon } from './TikTokIcon';
 
 type Channel = {
   platform: string;
@@ -13,7 +13,7 @@ type Channel = {
 
 /**
  * Read from the public profiles on this day. Largest first: the pages draw them in this order.
- * The home page and the media kit both read this file. The proposal keeps its own copy (an6122003/kol-proposal, app/data.ts).
+ * The home page, the media kit and the proposal all read this file.
  */
 export const channelsReadOn = '2027-01-02';
 

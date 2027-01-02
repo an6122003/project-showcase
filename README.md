@@ -1,6 +1,8 @@
-# An's Portfolio — Personal Project Showcase
+# annguyen.work
 
-A neo-brutalist portfolio website showcasing projects and case studies.
+An's site: the portfolio, the creator page with its blog and media kit, and the proposal for brands.
+
+All three share one design: blue, white and pastel, big type that stretches (Archivo), stacked rounded sheets and soft 3D objects. The games keep their own look.
 
 ## Run Locally
 
@@ -9,21 +11,45 @@ npm install
 npm run dev
 ```
 
+`npm run lint` checks the types, `npm run build` makes the site in `dist/`.
+
+## Where Things Are
+
+| Page | Text and numbers | Layout |
+|---|---|---|
+| `/` | `src/components/home/data.ts` | `src/components/home/` |
+| `/kol/` | `src/components/kol/data.ts` | `src/components/kol/` |
+| `/kol/series/<slug>/` | `public/kol/series/<slug>/article.md` | `src/components/kol/blog/` |
+| `/proposal/` | `src/components/proposal/data.ts` | `src/components/proposal/` |
+
+- **Follower counts** on all pages: `src/components/channels.ts`. Change the numbers and the date there, nowhere else.
+- **Browser title, description and share picture** of `/` and `/proposal/`: `src/pages.ts`.
+- **Colours and type**: `src/index.css`.
+- **Shared pieces** (bar, phone menu, sheets, slanted panels, contact, motion, 3D objects): `src/components/kol/`.
+
+## Publishing
+
+A push to `main` publishes the site with GitHub Pages (`.github/workflows/deploy.yml`). The workflow also adds parts from other repos:
+
+- `/saigon-drive/` and `/saigon-race/` from `saigon-drive` and `saigon-race`
+- the older files of the proposal (`/proposal/design-system/`, `/proposal/downloads/`) from `kol-proposal`. The proposal page itself is in this repo.
+
 ## Adding Projects
 
-Each project has a folder in `public/projects/<slug>/`.  
-To add PDF case study files:
+A case study on the home page needs two things:
 
-1. Drop your PDF(s) into the relevant folder
-2. Create a `manifest.json` listing them:
+1. A folder `public/projects/<slug>/` with `cover.webp` (1400 px wide). To show PDFs, put them there too and list them in `manifest.json`, with the names for the tabs:
 
 ```json
 {
-  "files": ["part-1.pdf", "part-2.pdf"]
+  "files": ["part-1.pdf", "part-2.pdf"],
+  "names": ["Report", "Presentation"]
 }
 ```
 
-The portfolio will automatically pick up the files and display them in a PDF viewer modal.
+2. One entry in the list `projects` in `src/components/home/data.ts`. With `action.href` the button opens that page. Without it, the button opens the PDFs.
+
+A PDF may also end in `.bin`: download managers then leave it alone, and it still opens.
 
 ## Adding a KOL Post
 
@@ -41,28 +67,10 @@ A post at `/kol/series/<slug>/` needs two things:
 
 `[[Label]](/link)` on its own line makes a big button.
 
-## Project Structure
-
-```
-├── public/
-│   └── projects/           # Project files (PDFs, images)
-│       ├── zalopay-case-study/
-│       ├── retrolab/
-│       ├── ecommerce-auction/
-│       └── rbac-system-design/
-├── src/
-│   ├── components/         # React components
-│   ├── App.tsx             # Root component
-│   ├── index.css           # Tailwind + design tokens
-│   └── main.tsx            # Entry point
-├── index.html
-└── vite.config.ts
-```
-
 ## Tech Stack
 
 - React 19 + TypeScript
 - Vite 6
 - TailwindCSS 4
-- Framer Motion
+- Motion
 - Lucide Icons

@@ -5,11 +5,12 @@ import { motion, useAnimate, useReducedMotion } from 'motion/react';
 // The gift and the emails live on An's server, not in this public repo.
 const JOIN_URL = 'https://chat.annguyen.work/list/join';
 const PRIVACY_URL = 'https://chat.annguyen.work/privacy#email';
-const CONSENT = 'Bấm nút là bạn đồng ý để An lưu email và gửi bạn prompt, bài viết mới. Muốn ngừng thì nhắn @anndaynee.';
+// The server keeps these exact words with every email: they are the record of what each person agreed to.
+const CONSENT = 'Bấm nút là bạn đồng ý nhận bản tin của An: prompt, bài viết mới, đôi khi giới thiệu sản phẩm, dịch vụ của An. Ngừng lúc nào cũng được.';
 const WRONG_EMAIL = 'Email chưa đúng. Bạn kiểm tra lại nha.';
 const WRONG_GMAIL = 'Hình như bạn gõ nhầm đuôi email. Đúng là @gmail.com nha.';
 // gmail.con, gmail.co, gmil.com…: mail sent there never reaches the visitor.
-const GMAIL_TYPO = /@(?:gmail\.(?!com$).*|(?:gmil|gmal|gmai|gamil|gmial|gnail|gmaill)\.com)$/i;
+const GMAIL_TYPO = /@(?:gmail\.(?!com$).*|(?:gmil|gmal|gmai|gamil|gmial|gnail|gmaill|gmali|gmaio|gmailc)\.(?:com|con|cm|om))$/i;
 const NOT_SENT = 'Chưa gửi được. Bạn thử lại sau ít phút nha.';
 
 type Saved = { email: string; text: string };
@@ -23,14 +24,15 @@ function readSaved(key: string): Saved | null {
   }
 }
 
-async function join(email: string, post: string, website = '') {
+/** "again" only fetches the newest gift for someone who already has it: nobody pressed anything, so the server stores nothing. */
+async function join(email: string, post: string, { website = '', again = false } = {}) {
   const abort = new AbortController();
   const timer = window.setTimeout(() => abort.abort(), 15000);
   try {
     const response = await fetch(JOIN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, post, website, consent: CONSENT }),
+      body: JSON.stringify(again ? { email, post, again } : { email, post, website, consent: CONSENT }),
       signal: abort.signal,
     });
     if (response.status === 422) throw new Error('email');
@@ -79,7 +81,7 @@ export function GiftProvider({ post, children }: { post: string; children: React
   useEffect(() => {
     const before = readSaved(key);
     if (!before) return;
-    join(before.email, post).then(text => text && keep({ email: before.email, text })).catch(() => {});
+    join(before.email, post, { again: true }).then(text => text && keep({ email: before.email, text })).catch(() => {});
   }, [key, post]);
 
   const open = async (email: string, website: string) => {
@@ -88,7 +90,7 @@ export function GiftProvider({ post, children }: { post: string; children: React
     isBusy.current = true;
     setIsSending(true);
     try {
-      const text = await join(email, post, website);
+      const text = await join(email, post, { website });
       if (!text) throw new Error('server');
       keep({ email, text });
       setOpenings(count => count + 1);

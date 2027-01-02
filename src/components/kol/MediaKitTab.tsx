@@ -6,7 +6,7 @@ import { CountUp, EASE_OUT, Reveal, StretchHeading } from './motion';
 
 const totalFollowers = channels.reduce((sum, channel) => sum + channel.followers, 0);
 const largestChannel = Math.max(...channels.map(channel => channel.followers));
-const TONES = ['bg-kol-butter', 'bg-kol-pink', 'bg-kol-mint', 'bg-kol-lilac'];
+const TONES = ['bg-kol-butter', 'bg-kol-pink', 'bg-kol-mint', 'bg-kol-lilac', 'bg-kol-sky'];
 const PAGE = 'mx-auto max-w-[90rem] px-5 [container-type:inline-size] lg:px-12';
 
 /** Wide screens: the channels stand up as columns, as tall as their follower counts. */
@@ -14,15 +14,15 @@ function Columns() {
   const ref = useRef<HTMLUListElement>(null);
   const inView = useInView(ref, { once: true });
   return (
-    <ul ref={ref} className="hidden grid-cols-4 gap-3 lg:grid xl:gap-4">
+    <ul ref={ref} className="hidden grid-cols-5 gap-2.5 lg:grid xl:gap-4">
       {channels.map((channel, index) => {
         const Icon = channel.icon;
         return (
           <li key={channel.platform} className="flex h-[29rem] flex-col justify-end">
             <motion.div className="pb-4 pl-1" initial={{ opacity: 0, y: 40 }} animate={inView ? { opacity: 1, y: 0 } : undefined} transition={{ duration: 1, delay: 0.25 + index * 0.1, ease: EASE_OUT }}>
               <Icon className="size-6" />
-              <p className="mt-3 text-[2.2rem] font-extrabold leading-none tracking-[-0.045em]"><CountUp value={channel.followers} duration={1.2 + index * 0.1} /></p>
-              <p className="mt-2 text-[1.05rem] font-bold leading-tight">{channel.platform}</p>
+              <p className="mt-3 text-[1.85rem] font-extrabold leading-none tracking-[-0.045em] xl:text-[2.2rem]"><CountUp value={channel.followers} duration={1.2 + index * 0.1} /></p>
+              <p className="mt-2 text-[1rem] font-bold leading-tight tracking-[-0.02em] xl:text-[1.05rem]">{channel.platform}</p>
               <p className="text-[0.95rem] leading-snug">{channel.highlight}</p>
             </motion.div>
             <motion.div
@@ -46,7 +46,7 @@ function Overview() {
         <div className="lg:self-center lg:pb-16">
           <h1 className="text-xl font-black tracking-[-0.03em] [font-stretch:118%] lg:text-[1.6rem]">{kolProfile.name}</h1>
           <p className="mt-1 max-w-72 text-[0.98rem] font-medium leading-snug lg:mt-2 lg:max-w-[24rem] lg:text-[1.2rem]">{kolProfile.tagline}</p>
-          <p className="mt-16 text-[36cqw] font-black leading-[0.8] tracking-[-0.05em] [font-stretch:84%] lg:mt-14 lg:text-[min(17cqw,14rem)]">
+          <p className="mt-16 text-[30cqw] font-black leading-[0.8] tracking-[-0.05em] [font-stretch:84%] lg:mt-14 lg:text-[min(14.6cqw,12.4rem)]">
             <CountUp value={totalFollowers} />
           </p>
           <p className="mt-6 text-balance text-2xl font-bold leading-tight tracking-[-0.02em] lg:text-[1.5rem]">Tổng follower trên {channels.length} kênh duy trì</p>

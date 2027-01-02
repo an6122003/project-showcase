@@ -46,9 +46,23 @@ export type KolPost = {
 const race = '/kol/series/saigon-race';
 const drive = '/kol/series/saigon-drive';
 const real = '/kol/series/nhu-that';
+const fast = '/kol/series/toi-uu';
 const cut = (src: string, x: number, y: number, size: number): Crop => ({ src, x, y, size });
 
 export const posts: KolPost[] = [
+  {
+    slug: 'toi-uu',
+    series: 'game',
+    name: 'Tối ưu',
+    title: 'Tối ưu: 40 cách cho game chạy mượt trên máy yếu',
+    description: 'Thả file vào Claude, gõ hai chữ, game của bạn nhẹ hơn. Kèm code phố Hội An và 7 bước mình đã làm.',
+    tone: 'bg-kol-butter',
+    cover: `${fast}/cover.jpg`,
+    text: `${fast}/article.md`,
+    hasGift: true,
+    action: 'Lấy file và code game',
+    early: [`${fast}/tren-het.webp`, `${fast}/tren-loc.webp`],
+  },
   {
     slug: 'nhu-that',
     series: 'game',

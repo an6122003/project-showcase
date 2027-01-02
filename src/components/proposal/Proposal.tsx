@@ -35,7 +35,7 @@ function BriefBar() {
   const isShown = hasScrolled && !isAtContact;
   return (
     <motion.div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:hidden" initial={{ y: 130 }} animate={{ y: isShown ? 0 : 130 }} transition={{ duration: 0.6, ease: EASE_OUT }} inert={!isShown}>
-      <a href={mail()} className="pointer-events-auto mx-auto flex h-15 max-w-[26rem] items-center justify-center gap-2.5 rounded-full bg-kol-blue text-[1.1rem] font-extrabold text-white shadow-[0_14px_36px_-10px_rgba(14,27,77,0.6)] outline-none focus-visible:ring-4 focus-visible:ring-kol-ink">
+      <a href={mail()} className="pointer-events-auto mx-auto flex h-15 max-w-[26rem] items-center justify-center gap-2.5 rounded-full bg-kol-blue text-[1.1rem] font-extrabold text-white shadow-[0_14px_36px_-10px_rgba(14,27,77,0.6)] outline-none ring-[5px] ring-white focus-visible:ring-4 focus-visible:ring-kol-ink">
         Gửi brief cho An
         <ArrowRight aria-hidden="true" className="size-5" strokeWidth={2.6} />
       </a>

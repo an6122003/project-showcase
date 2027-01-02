@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { ArrowDown, ArrowRight } from 'lucide-react';
-import { animate, motion, useMotionTemplate, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
+import { animate, motion, useMotionTemplate, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, transform, type MotionValue } from 'motion/react';
 import { FloatingArt } from '../kol/Art';
 import { Cutout } from '../kol/Cutout';
 import { resolveAsset } from '../kol/data';
@@ -106,6 +106,37 @@ function Actions({ onOpenCv, onShowProducts, isOnWhite = false }: { onOpenCv: ()
   );
 }
 
+/** Archivo's narrowest and widest setting, and how wide "How." is at each, in em. */
+const [NARROW, WIDE] = [62, 124];
+const [NARROW_EM, WIDE_EM] = [1.56, 2.99];
+
+/** How far "How." may stretch: up to An's arm, and on phones up to the line on the other side. */
+function useRoom(isWide: boolean) {
+  const title = useRef<HTMLHeadingElement>(null);
+  const word = useRef<HTMLSpanElement>(null);
+  const line = useRef<HTMLSpanElement>(null);
+  const photo = useRef<HTMLDivElement>(null);
+  const most = useMotionValue(NARROW);
+
+  useEffect(() => {
+    const measure = () => {
+      if (!title.current || !word.current || !line.current || !photo.current) return;
+      const em = parseFloat(getComputedStyle(word.current).fontSize);
+      // The full stop is a quarter of an em, and stands at the height where the arm has already turned away.
+      const room = isWide
+        ? photo.current.offsetLeft - title.current.offsetLeft + em / 4
+        : title.current.offsetWidth - line.current.offsetWidth - 14;
+      const share = (room / em - NARROW_EM) / (WIDE_EM - NARROW_EM);
+      most.set(NARROW + Math.max(0, Math.min(1, share)) * (WIDE - NARROW));
+    };
+    const observer = new ResizeObserver(measure);
+    [title.current, line.current, photo.current].forEach(part => part && observer.observe(part));
+    return () => observer.disconnect();
+  }, [isWide, most]);
+
+  return { title, word, line, photo, most };
+}
+
 /**
  * An stands on the seam between "How" and "Why". The seam leans away from the pointer, and the word on that side
  * stretches wide while the other one narrows. On phones, a tap on either side does the same.
@@ -129,7 +160,11 @@ export function Hero({ onOpenCv, onShowProducts }: { onOpenCv: () => void; onSho
   const bottom = useTransform(seam, at => at + slant);
   const how = useMotionTemplate`polygon(0 0, ${top}% 0, ${bottom}% 100%, 0 100%)`;
   const edge = useMotionTemplate`polygon(calc(${top}% - 1px) 0, calc(${top}% + ${band}%) 0, calc(${bottom}% + ${band}%) 100%, calc(${bottom}% - 1px) 100%)`;
-  const howWidth = useTransform(smooth, at => 93 - at * 31);
+  const { title, word, line, photo, most } = useRoom(isWide);
+  const howWidth = useTransform(() => {
+    const rest = Math.min(87, NARROW + (most.get() - NARROW) * 0.75);
+    return transform(smooth.get(), [-1, 0.2, 1], [most.get(), rest, NARROW]);
+  });
   const whyWidth = useTransform(smooth, at => 93 + at * 31);
   const howType = useMotionTemplate`"wdth" ${howWidth}`;
   const whyType = useMotionTemplate`"wdth" ${whyWidth}`;
@@ -178,7 +213,7 @@ export function Hero({ onOpenCv, onShowProducts }: { onOpenCv: () => void; onSho
 
         {/* The technology in one hand, the direction in the other. */}
         <motion.div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-full items-end justify-center" style={{ y: photoY }}>
-          <motion.div className="relative aspect-[858/1300] h-[92%] shrink-0 origin-bottom lg:h-[86%]" initial={reduced ? false : { y: 90, scale: 1.06 }} animate={{ y: 0, scale: 1 }} transition={{ duration: 1.15, ease: EASE_OUT }}>
+          <motion.div ref={photo} className="relative aspect-[858/1300] h-[92%] shrink-0 origin-bottom lg:h-[86%]" initial={reduced ? false : { y: 90, scale: 1.06 }} animate={{ y: 0, scale: 1 }} transition={{ duration: 1.15, ease: EASE_OUT }}>
             <Cutout name="present" alt="Portrait of An Nguyen" eager fetchPriority="high" className="size-full max-w-none" />
             <FloatingArt name="compass" eager depth={0.6} turn={5} delay={1.9} className="absolute left-[75%] top-[14.5%] w-[24%]" />
             <FloatingArt name="chip" eager depth={0.5} turn={4} delay={1.1} className="absolute left-[44%] top-[46%] w-[22%]" />
@@ -186,13 +221,13 @@ export function Hero({ onOpenCv, onShowProducts }: { onOpenCv: () => void; onSho
         </motion.div>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-linear-to-t from-kol-blue from-16% via-kol-blue/75 via-46% to-transparent lg:hidden" />
 
-        <h1 className="absolute inset-x-5 bottom-5 flex items-end justify-between lg:inset-x-12 lg:bottom-[max(11.5rem,25%)]">
+        <h1 ref={title} className="absolute inset-x-5 bottom-5 flex items-end justify-between lg:inset-x-12 lg:bottom-[max(11.5rem,25%)]">
           <motion.span {...rise(0)} className="block">
             <span className={small}>Building the </span>
-            <motion.span className={big} style={{ fontVariationSettings: howType }}>How. </motion.span>
+            <motion.span ref={word} className={big} style={{ fontVariationSettings: howType }}>How. </motion.span>
           </motion.span>
           <motion.span {...rise(1)} className="block text-right max-lg:text-kol-butter lg:text-kol-ink">
-            <span className={`${small} max-lg:text-white`}>Obsessing over the </span>
+            <span ref={line} className={`${small} ml-auto w-max max-lg:text-white`}>Obsessing over the </span>
             <motion.span className={big} style={{ fontVariationSettings: whyType }}>Why.</motion.span>
           </motion.span>
         </h1>

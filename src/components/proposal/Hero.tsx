@@ -40,8 +40,9 @@ export function Hero() {
   const type = useMotionTemplate`"wdth" ${width}`;
   const rise = useTransform(scrollY, [0, 600], [0, reduced ? 0 : -80]);
   const sink = useTransform(scrollY, [0, 600], [0, reduced ? 0 : 40]);
+  // An and the papers lean the same way, An a little further, so that nobody covers the numbers.
   const near = useTransform(x, at => at * -14);
-  const far = useTransform(x, at => at * 10);
+  const far = useTransform(x, at => at * -6);
 
   useEffect(() => {
     if (reduced) return;
@@ -59,7 +60,7 @@ export function Hero() {
   return (
     <header
       id="top"
-      onPointerMove={event => event.pointerType === 'mouse' && !reduced && x.set((event.clientX / window.innerWidth) * 2 - 1)}
+      onPointerMove={event => event.pointerType === 'mouse' && !reduced && x.set(window.innerWidth < 1024 ? 0 : (event.clientX / window.innerWidth) * 2 - 1)}
       className="relative overflow-hidden bg-kol-blue [container-type:inline-size] lg:sticky lg:top-0 lg:h-[min(calc(100svh-4rem),58rem)] lg:min-h-[38rem]"
     >
       <div className="isolate lg:h-full lg:[--front:max(17.5rem,36cqh)] lg:[container-type:size]">
